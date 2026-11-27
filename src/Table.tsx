@@ -131,7 +131,12 @@ export function Table({
   resizable?: boolean;
   fit?: boolean;
 }) {
-  const layout = fit && !resizable ? "table-auto" : "table-fixed";
+  // A fit table's columns are as wide as the least their text allows: a word with no space in it may
+  // break anywhere, or one long term would push the table wider than its frame.
+  const layout =
+    fit && !resizable
+      ? "table-auto [&_:is(td,th)]:wrap-anywhere"
+      : "table-fixed";
   const table = useRef<HTMLTableElement>(null);
   // A column the screen gave no width would take what the others leave: it gets one of its own.
   useLayoutEffect(() => {
