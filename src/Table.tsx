@@ -132,10 +132,11 @@ export function Table({
   fit?: boolean;
 }) {
   // A fit table's columns are as wide as the least their text allows: a word with no space in it may
-  // break anywhere, or one long term would push the table wider than its frame.
+  // break anywhere, or one long term would push the table wider than its frame. The headers and the
+  // numbers stay on one line (broken anywhere, they would give their room to the long word).
   const layout =
     fit && !resizable
-      ? "table-auto [&_:is(td,th)]:wrap-anywhere"
+      ? "table-auto [&_tbody_:is(td,th)]:wrap-anywhere [&_thead_th]:whitespace-nowrap [&_.tabular-nums]:whitespace-nowrap"
       : "table-fixed";
   const table = useRef<HTMLTableElement>(null);
   // A column the screen gave no width would take what the others leave: it gets one of its own.
