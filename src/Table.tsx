@@ -12,15 +12,18 @@ import {
 
 // Whether the table stacks its rows below md (Table's `stack`), for the parts inside it.
 const Stack = createContext(false);
-// Whether the columns are packed from the left and can be resized (Table's `resizable`).
+// Whether the columns can be resized (Table's `resizable`).
 const Resizable = createContext(false);
+// Whether the columns are packed from the left, the room left over going to an empty cell at the end
+// of each row (Table's `resizable` and `fit`).
+const Packed = createContext(false);
 
 // A column of a resizable table that the screen gives no width gets this one, and none is made
 // narrower than the least.
 const DEFAULT_COLUMN = "16rem";
 const LEAST_COLUMN = 48;
 
-// The space right of the last column of a resizable table: it takes what the columns leave, so the
+// The space right of the last column of a packed table: it takes what the columns leave, so the
 // header band and a row's hover still reach the right edge. Nothing to read or to focus, and a td
 // in the header row too (a th there would be a header with no name).
 function Filler() {
@@ -111,10 +114,11 @@ type CellProps<E> = Omit<E, "className" | "style" | "scope"> & CellLook;
  * its width (a `<col>` with none gets 16rem), the space right of them stays empty, and dragging the
  * right edge of a header cell makes that column wider or narrower. A table wider than its frame
  * scrolls sideways, as one with `minWidth` does.
- * `fit` lets the content size the columns: each column is as wide as its longest text (no
- * <colgroup> is needed), and the width left over is shared out among them in that proportion, so no
- * one column takes it all. A text wraps only when the frame is narrower than the columns' text.
- * It is for a table of short values (a date, a name, a tag, numbers); `resizable` wins over it.
+ * `fit` lets the content size the columns and packs them from the left: each column is as wide as
+ * its longest text (no <colgroup> is needed; a column whose content has no width of its own, a
+ * Meter, takes one from a <col>), and the room left over is an empty space at the right end, as in a
+ * resizable table. A text wraps only when the frame is narrower than the columns' text. It is for a
+ * table of short values (a date, a name, a tag, numbers); `resizable` wins over it.
  */
 export function Table({
   caption,
@@ -131,14 +135,59 @@ export function Table({
   resizable?: boolean;
   fit?: boolean;
 }) {
+  const fits = fit && !resizable;
   // A fit table's columns are as wide as the least their text allows: a word with no space in it may
   // break anywhere, or one long term would push the table wider than its frame. The headers and the
   // numbers stay on one line (broken anywhere, they would give their room to the long word).
-  const layout =
-    fit && !resizable
-      ? "table-auto [&_tbody_:is(td,th)]:wrap-anywhere [&_thead_th]:whitespace-nowrap [&_.tabular-nums]:whitespace-nowrap"
-      : "table-fixed";
+  const layout = fits
+    ? "table-auto [&_tbody_:is(td,th)]:wrap-anywhere [&_thead_th]:whitespace-nowrap [&_.tabular-nums]:whitespace-nowrap"
+    : "table-fixed";
   const table = useRef<HTMLTableElement>(null);
+  // A fit table packs its columns from the left. No CSS of a table does that: a column for the room
+  // left over takes room from the others too, down to the least their text allows. So the table is
+  // laid out at the width of its content (each column as wide as its longest text, or narrower when
+  // the frame is), each header cell is held at the width it got, and the table is laid out again at
+  // the full width with fixed columns: the room left over goes to the empty cell at the end. A table
+  // as wide as its frame is left as it is laid out. After every render (the rows change) and when the
+  // frame's width changes; stacked on a phone there are no columns to pack.
+  useLayoutEffect(() => {
+    const t = table.current;
+    const frame = t?.parentElement;
+    if (!fits || !t || !frame) return;
+    const pack = () => {
+      const heads = [
+        ...t.querySelectorAll<HTMLElement>(":scope > thead > tr > th"),
+      ];
+      t.style.tableLayout = "";
+      t.style.width = "";
+      for (const th of heads) th.style.width = "";
+      if (stack && !window.matchMedia("(min-width: 48rem)").matches) return;
+      t.style.width = "fit-content";
+      const content = t.getBoundingClientRect().width;
+      if (content >= frame.clientWidth - 1) {
+        t.style.width = "";
+        return;
+      }
+      const widths = heads.map((th) => th.getBoundingClientRect().width);
+      heads.forEach((th, i) => (th.style.width = `${widths[i]}px`));
+      t.style.width = "";
+      t.style.tableLayout = "fixed";
+    };
+    pack();
+    let width = frame.clientWidth;
+    const resized = new ResizeObserver(() => {
+      if (frame.clientWidth === width) return;
+      width = frame.clientWidth;
+      pack();
+    });
+    resized.observe(frame);
+    let live = true;
+    void document.fonts?.ready.then(() => live && pack());
+    return () => {
+      live = false;
+      resized.disconnect();
+    };
+  });
   // A column the screen gave no width would take what the others leave: it gets one of its own.
   useLayoutEffect(() => {
     if (!resizable || !table.current) return;
@@ -152,22 +201,26 @@ export function Table({
   return (
     <Stack.Provider value={stack}>
       <Resizable.Provider value={resizable}>
-        <div className="relative overflow-x-auto">
-          <table
-            ref={table}
-            // A stacked table has no minimum width below md (it would bring the scrolling back).
-            style={
-              stack
-                ? ({ "--sx-table-min": `${minWidth ?? 0}px` } as CSSProperties)
-                : { minWidth }
-            }
-            role={stack ? "table" : undefined}
-            className={`w-full ${layout} border-collapse text-left ${stack ? "md:min-w-(--sx-table-min) max-md:block max-md:[&_tbody]:block" : ""}`}
-          >
-            <caption className="sr-only">{caption}</caption>
-            {children}
-          </table>
-        </div>
+        <Packed.Provider value={resizable || fits}>
+          <div className="relative overflow-x-auto">
+            <table
+              ref={table}
+              // A stacked table has no minimum width below md (it would bring the scrolling back).
+              style={
+                stack
+                  ? ({
+                      "--sx-table-min": `${minWidth ?? 0}px`,
+                    } as CSSProperties)
+                  : { minWidth }
+              }
+              role={stack ? "table" : undefined}
+              className={`w-full ${layout} border-collapse text-left ${stack ? "md:min-w-(--sx-table-min) max-md:block max-md:[&_tbody]:block" : ""}`}
+            >
+              <caption className="sr-only">{caption}</caption>
+              {children}
+            </table>
+          </div>
+        </Packed.Provider>
       </Resizable.Provider>
     </Stack.Provider>
   );
@@ -176,7 +229,7 @@ export function Table({
 /** The header row: <THead><Th>…</Th></THead> */
 export function THead({ children }: { children: ReactNode }) {
   const stack = useContext(Stack);
-  const resizable = useContext(Resizable);
+  const packed = useContext(Packed);
   return (
     <thead
       role={stack ? "rowgroup" : undefined}
@@ -187,7 +240,7 @@ export function THead({ children }: { children: ReactNode }) {
         className="h-11 border-y border-sx-row"
       >
         {children}
-        {resizable && <Filler />}
+        {packed && <Filler />}
       </tr>
     </thead>
   );
@@ -226,7 +279,7 @@ export function Tr({
   selected?: boolean;
 }) {
   const stack = useContext(Stack);
-  const resizable = useContext(Resizable);
+  const packed = useContext(Packed);
   return (
     <tr
       role={stack ? "row" : undefined}
@@ -234,7 +287,7 @@ export function Tr({
       className={`h-14 border-b border-sx-row ${selected ? "bg-sx-accent-soft" : "hover:bg-sx-subtle"} ${stack ? "group/row max-md:flex max-md:h-auto max-md:flex-col max-md:gap-1 max-md:px-4 max-md:py-3" : ""}`}
     >
       {children}
-      {resizable && <Filler />}
+      {packed && <Filler />}
     </tr>
   );
 }
