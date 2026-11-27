@@ -111,6 +111,10 @@ type CellProps<E> = Omit<E, "className" | "style" | "scope"> & CellLook;
  * its width (a `<col>` with none gets 16rem), the space right of them stays empty, and dragging the
  * right edge of a header cell makes that column wider or narrower. A table wider than its frame
  * scrolls sideways, as one with `minWidth` does.
+ * `fit` lets the content size the columns: each column is as wide as its longest text (no
+ * <colgroup> is needed), and the width left over is shared out among them in that proportion, so no
+ * one column takes it all. A text wraps only when the frame is narrower than the columns' text.
+ * It is for a table of short values (a date, a name, a tag, numbers); `resizable` wins over it.
  */
 export function Table({
   caption,
@@ -118,13 +122,16 @@ export function Table({
   minWidth,
   stack = false,
   resizable = false,
+  fit = false,
 }: {
   caption: string;
   children: ReactNode;
   minWidth?: number;
   stack?: boolean;
   resizable?: boolean;
+  fit?: boolean;
 }) {
+  const layout = fit && !resizable ? "table-auto" : "table-fixed";
   const table = useRef<HTMLTableElement>(null);
   // A column the screen gave no width would take what the others leave: it gets one of its own.
   useLayoutEffect(() => {
@@ -149,7 +156,7 @@ export function Table({
                 : { minWidth }
             }
             role={stack ? "table" : undefined}
-            className={`w-full table-fixed border-collapse text-left ${stack ? "md:min-w-(--sx-table-min) max-md:block max-md:[&_tbody]:block" : ""}`}
+            className={`w-full ${layout} border-collapse text-left ${stack ? "md:min-w-(--sx-table-min) max-md:block max-md:[&_tbody]:block" : ""}`}
           >
             <caption className="sr-only">{caption}</caption>
             {children}

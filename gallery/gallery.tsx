@@ -1953,6 +1953,36 @@ function Gallery() {
               </tbody>
             </Table>
           </Card>
+          {/* A box of whole pixels, as the one below: the sections below move by whole pixels only. */}
+          <div className="flex h-96 flex-col gap-3 md:h-56">
+            <SectionHeader title="中身で列の幅を決める表（fit）" level={3} />
+            <Card label="中身で列の幅を決める表の例" flush>
+              <Table caption="中身で列の幅を決める表" stack fit>
+                <THead>
+                  <Th>拠点番号</Th>
+                  <Th>拠点名</Th>
+                  <Th>種別</Th>
+                  <Th numeric>機器数</Th>
+                </THead>
+                <tbody>
+                  {rows.slice(0, 2).map((r) => (
+                    <Tr key={r.number}>
+                      <RowHead nowrap>{r.number}</RowHead>
+                      <Td nowrap label="拠点名">
+                        <TextLink href={`#fit-${r.number}`}>{r.name}</TextLink>
+                      </Td>
+                      <Td nowrap label="種別">
+                        {r.kind}
+                      </Td>
+                      <Td numeric label="機器数">
+                        {r.devices}
+                      </Td>
+                    </Tr>
+                  ))}
+                </tbody>
+              </Table>
+            </Card>
+          </div>
           {/* A box of whole pixels: the sections below move by whole pixels only, and their baseline
               images stay as they are. */}
           <div className="flex h-60 flex-col gap-3">
