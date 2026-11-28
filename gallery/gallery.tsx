@@ -369,7 +369,7 @@ function AnswerSamples() {
       <Section
         title="解答の選択肢"
         parts={["ChoiceMark", "AnswerVerdict", "AnswerHint", "ChoiceList"]}
-        use="試験の問題の解答欄です。ChoiceList は選択肢から選ぶ問題に使い、1つ選ぶ問題はラジオ、「multiple」を付けると複数選ぶ問題のチェックボックス（印が四角）になります。複数選ぶ問題で「max」を渡すと、上限の数だけ選んだ時点で残りの選択肢が淡い面と淡い文字になって選べなくなります（選んだものを外すと選べるように戻る。文字は 4.5:1 を保つ）。そのとき AnswerHint の文は、画面が「上限の 2 つまで選びました」のように差し替えます（「count」の「選択済み」の表示はそのまま）。「revealed」にすると、正解の選択肢と選んだ不正解を色だけでなく文字とアイコンで示し（AnswerVerdict）、複数選ぶ問題で選ばなかった正解には「正解（選んでいません）」が付きます。結果を読み上げる隠した1行は ChoiceList が持つので、画面は結果を Notice で繰り返しません。ChoiceMark は選択肢・行・手順の頭の文字（番号）の丸、AnswerVerdict は答えの下の「正解／不正解」の文、AnswerHint は解答欄の上の案内で、解答後は「count」を渡しません。組み合わせ・並べ替えは次の節の MatchList・OrderList を使います。"
+        use="試験の問題の解答欄です。ChoiceList は選択肢から選ぶ問題に使い、1つ選ぶ問題はラジオ、「multiple」を付けると複数選ぶ問題のチェックボックス（印が四角）になります。複数選ぶ問題で「max」を渡すと、上限の数だけ選んだ時点で残りの選択肢が淡い面と淡い文字になって選べなくなります（選んだものを外すと選べるように戻る。文字は 4.5:1 を保つ）。そのとき AnswerHint の文は、画面が「上限の 2 つまで選びました」のように差し替えます（「count」の「選択済み」の表示はそのまま）。「revealed」にすると、正解の選択肢と選んだ不正解を色だけでなく文字とアイコンで示し（AnswerVerdict）、複数選ぶ問題で選ばなかった正解には「正解（選んでいません）」が付きます。結果を読み上げる隠した1行は ChoiceList が持つので、画面は結果を Notice で繰り返しません。ChoiceMark は選択肢・行・手順の頭の文字（番号）の丸、AnswerVerdict は答えの下の「正解／不正解」の文、AnswerHint は解答欄の上の案内で、解答後は「count」を渡しません。組み合わせ・並べ替えは次の節の MatchList・OrderList を使います。選択肢をキーボードでも選べる画面は、各選択肢の「shortcut」にキー（「1」など）を渡すと、行の右端にキーの印が出ます（解答前だけ。マウスで操作する画面だけ）。キーを受けるのは画面です。"
       >
         <div className="flex flex-wrap items-center gap-3">
           {markStates.map((state) => (
@@ -402,7 +402,10 @@ function AnswerSamples() {
             <AnswerHint>選択肢から 1 つ選んでください</AnswerHint>
             <ChoiceList
               name="解答（解答前）"
-              choices={singleChoices}
+              choices={singleChoices.map((choice, i) => ({
+                ...choice,
+                shortcut: String(i + 1),
+              }))}
               selected={answers.single!}
               onChange={set("single")}
             />
@@ -694,7 +697,7 @@ function Gallery() {
         <Section
           title="ボタン"
           parts={["Button", "ButtonLink", "IconButton", "Icon"]}
-          use="Button は操作、ButtonLink は見た目がボタンの移動、IconButton は文字のない操作で、名前の指定が必須です。Icon は飾りで、意味は近くの文字で伝えます。"
+          use="Button は操作、ButtonLink は見た目がボタンの移動、IconButton は文字のない操作で、名前の指定が必須です。Icon は飾りで、意味は近くの文字で伝えます。キーボードでも押せるボタンは「shortcut」にキーを渡すと（「Q」「Shift+Enter」。aria-keyshortcuts の書き方）、末尾にキーの印（Kbd）が出ます。印はマウスで操作する画面だけに出て、スマホには出ません。キーを受けるのは画面です。"
         >
           {variants.map((variant) => (
             <div key={variant} className="flex flex-wrap items-center gap-3">
@@ -721,6 +724,25 @@ function Gallery() {
               />
             ))}
             <IconButton label="無効のアイコン" icon="eye" disabled />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="lg" shortcut="Q">
+              バッチリ！
+            </Button>
+            <Button size="lg" shortcut="W" disabled>
+              自信なし
+            </Button>
+            <Button size="lg" shortcut="Shift+Enter">
+              卒業して次へ
+            </Button>
+            <Button
+              variant="primary"
+              size="lg"
+              icon="arrow-right"
+              shortcut="Enter"
+            >
+              次の問題へ
+            </Button>
           </div>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
             {iconNames.map((icon) => (

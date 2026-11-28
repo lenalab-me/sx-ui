@@ -7,6 +7,7 @@ import {
   type ChoiceMarkState,
 } from "./Answer";
 import { focusRingWithin } from "./focus";
+import { Kbd } from "./Kbd";
 
 /**
  * The choices of a question: radios, or checkboxes with `multiple` (the marks are squares). A choice
@@ -14,7 +15,8 @@ import { focusRingWithin } from "./focus";
  * and an icon, not color alone, and a right one left out says "正解（選んでいません）". With
  * `multiple` and `max`, once `max` are chosen the others are muted and cannot be chosen until one is
  * taken back. `name` names the group for a screen reader. The hidden line that speaks the result once
- * revealed is part of this; the screen does not repeat the verdict in a Notice.
+ * revealed is part of this; the screen does not repeat the verdict in a Notice. A choice's `shortcut` (the key
+ * that chooses it, "1") is shown at the end of the row until the choices are revealed; the screen listens for it.
  */
 export function ChoiceList({
   name,
@@ -26,7 +28,12 @@ export function ChoiceList({
   max = Infinity,
 }: {
   name: string;
-  choices: { id: string; label: ReactNode; correct?: boolean }[];
+  choices: {
+    id: string;
+    label: ReactNode;
+    correct?: boolean;
+    shortcut?: string;
+  }[];
   selected: string[];
   onChange: (ids: string[]) => void;
   revealed?: boolean;
@@ -97,6 +104,7 @@ export function ChoiceList({
               checked={chosen}
               disabled={revealed || dim}
               onChange={() => toggle(c.id)}
+              aria-keyshortcuts={revealed ? undefined : c.shortcut}
             />
             <ChoiceMark state={state} shape={multiple ? "square" : "circle"}>
               {c.id}
@@ -112,6 +120,7 @@ export function ChoiceList({
               )}
               {state === "wrong" && <AnswerVerdict correct={false} />}
             </span>
+            {c.shortcut && !revealed && <Kbd keys={c.shortcut} />}
           </label>
         );
       })}

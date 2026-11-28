@@ -5,6 +5,7 @@ import {
 } from "react";
 import { focusRing } from "./focus";
 import { Icon, type IconName } from "./icons";
+import { Kbd } from "./Kbd";
 import { controlHeight, type ControlSize } from "./size";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -33,6 +34,9 @@ type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "style"> & {
   variant?: ButtonVariant;
   size?: ControlSize;
   icon?: IconName;
+  /** The key that presses it, as aria-keyshortcuts writes it ("Q", "Shift+Enter"): shown at the end (Kbd). The
+   * screen listens for the key itself. */
+  shortcut?: string;
 };
 
 /** A real `disabled` attribute, not aria-disabled. */
@@ -42,6 +46,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       variant = "secondary",
       size = "md",
       icon,
+      shortcut,
       className = "",
       children,
       type = "button",
@@ -53,11 +58,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         type={type}
+        aria-keyshortcuts={shortcut}
         className={`${buttonClass(variant, size)} ${className}`}
         {...rest}
       >
         {icon && <Icon name={icon} size={iconSizes[size]} />}
         {children}
+        {shortcut && <Kbd keys={shortcut} />}
       </button>
     );
   },
