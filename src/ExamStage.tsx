@@ -12,12 +12,13 @@ import { canMarkText, useTextMarks, type TextMarkKind } from "./textMarks";
 
 export type ExamStageRatio = "4:3" | "16:9";
 
-// How wide the monitor is for its height. The stage takes the whole height it is given and is this many times
-// as wide, so a line of the question is as long as on that monitor; a window narrower than that gives the
-// stage its whole width (max-w-full wins over the ratio, the height staying whole).
+// How wide the monitor is. 4:3 takes the whole height it is given and is 4/3 of it wide, so a line of the question
+// is as short as on that monitor; a window narrower than that gives it its whole width (max-w-full wins over the
+// ratio, the height staying whole). 16:9 is the wide monitor: a desk's window is about that shape, and one a
+// little wider (a menu bar takes some height) would only leave thin dark sides, so it takes the whole window.
 const WIDTH: Record<ExamStageRatio, string> = {
   "4:3": "aspect-[4/3]",
-  "16:9": "aspect-video",
+  "16:9": "w-full",
 };
 
 const InExamStage = createContext(false);
