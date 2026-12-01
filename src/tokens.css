@@ -22,6 +22,8 @@
   --color-sx-accent-hover: #6744ea;
   --color-sx-accent-soft: #edebff;
   --color-sx-accent-ink: #574b9e;
+  /* The second part of a SplitMeter and its legend sample. Never text: decoration only */
+  --color-sx-accent-muted: #c4b5fd;
   --color-sx-ok-bg: #e3f6ec;
   --color-sx-ok-ink: #207543;
   --color-sx-ok-dot: #3fb56a;

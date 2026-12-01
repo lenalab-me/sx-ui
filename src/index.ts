@@ -66,6 +66,13 @@ export {
 export { MatchList, OptionIndex, OrderList } from "./MatchList";
 export { Menu, type MenuItem } from "./Menu";
 export { Meter, type MeterTone } from "./Meter";
+export {
+  Legend,
+  SplitMeter,
+  type SplitSegment,
+  type SplitTone,
+} from "./SplitMeter";
+export { Stat, StatGroup, StatUnit, type StatVariant } from "./Stat";
 export { Modal } from "./Modal";
 export { Prose } from "./Prose";
 export { Notice, type NoticeTone } from "./Notice";

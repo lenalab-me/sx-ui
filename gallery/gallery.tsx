@@ -39,6 +39,7 @@ import {
   Input,
   Label,
   LadderDiagram,
+  Legend,
   MatchList,
   Menu,
   Meter,
@@ -59,6 +60,10 @@ import {
   SectionHeader,
   Select,
   Shell,
+  SplitMeter,
+  Stat,
+  StatGroup,
+  StatUnit,
   StatusLine,
   Stepper,
   SupportText,
@@ -2198,6 +2203,85 @@ function Gallery() {
           <TextLink href="?shell=stage&ratio=16:9">
             試験会場の画面（16:9）を開く
           </TextLink>
+        </Section>
+
+        <Section
+          title="数字と内訳"
+          parts={["Stat", "StatGroup", "StatUnit", "SplitMeter", "Legend"]}
+          use="学習の記録のような、大事な数字を並べて見せます。Stat は名前（小さい）・値（大きい数字）・単位・補足（「note」）を持ち、値の下に SplitMeter などを置けます。「variant」は、画面の要の数字を箱に入れて並べる「tile」と、箱の中や表の上で控えめに並べる「plain」です。並べるときは StatGroup（「columns」は 2〜4。狭い画面では1列）に入れます。単位が2つある値（48時間12分）は「value」に StatUnit を挟んで渡し、「unit」は書きません。SplitMeter は1本の棒を区間に分けて積み（正解と不正解など）、文字は出さないので、数字の下や表のセルに置き、区間の意味は Legend で添えます。名前（「label」）は読み上げのためで必須です。全体のうちどれだけかを1つだけ見せるときは Meter を使います。数字の横の状態は Tag の「ok」「warn」「error」です。"
+        >
+          <StatGroup columns={3}>
+            <Stat label="解いた問題" value="1,284" unit="問" note="今週 +96問">
+              <SplitMeter
+                segments={[
+                  { value: 924, tone: "accent" },
+                  { value: 360, tone: "muted" },
+                ]}
+                max={1284}
+                label="解いた問題の内訳"
+                valueText="正解 924問・不正解 360問"
+              />
+            </Stat>
+            <Stat
+              label="学習時間"
+              value={
+                <>
+                  48
+                  <StatUnit>時間</StatUnit>
+                  12
+                  <StatUnit>分</StatUnit>
+                </>
+              }
+              note="1日平均 1時間36分"
+            />
+            <Stat
+              label="正答率"
+              value="72"
+              unit="%"
+              note={<Tag tone="ok">合格圏</Tag>}
+            />
+          </StatGroup>
+          <Legend
+            items={[
+              { label: "正解", tone: "accent" },
+              { label: "不正解", tone: "muted" },
+            ]}
+          />
+          <StatGroup columns={4}>
+            <Stat variant="plain" label="今日" value="32" unit="問" />
+            <Stat variant="plain" label="今週" value="96" unit="問" />
+            <Stat
+              variant="plain"
+              label="直近の模試"
+              value="64"
+              unit="%"
+              note={<Tag tone="warn">あと少し</Tag>}
+            />
+            <Stat
+              variant="plain"
+              label="苦手な分野"
+              value="3"
+              unit="分野"
+              note={<Tag tone="error">要復習</Tag>}
+            />
+          </StatGroup>
+          <div className="grid grid-cols-2 gap-x-8 gap-y-3">
+            <SplitMeter
+              segments={[
+                { value: 30, tone: "accent" },
+                { value: 10, tone: "muted" },
+              ]}
+              max={60}
+              label="D1_Architecture の内訳"
+              valueText="正解 30問・不正解 10問・未回答 20問"
+            />
+            <SplitMeter
+              segments={[{ value: 0, tone: "accent" }]}
+              max={0}
+              label="D2_Virtualization の内訳"
+              valueText="まだ問題がありません"
+            />
+          </div>
         </Section>
 
         {modal && (

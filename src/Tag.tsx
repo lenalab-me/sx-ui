@@ -2,12 +2,24 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "./icons";
 
 export type TagTone =
-  "fill" | "accent" | "outline" | "permit" | "deny" | "implicit-deny";
+  | "fill"
+  | "accent"
+  | "outline"
+  | "ok"
+  | "warn"
+  | "error"
+  | "permit"
+  | "deny"
+  | "implicit-deny";
 
 const tones: Record<TagTone, { box: string; icon?: IconName }> = {
   fill: { box: "bg-sx-fill text-sx-body" },
   accent: { box: "bg-sx-accent-soft text-sx-accent-ink" },
   outline: { box: "border border-sx-line bg-sx-surface text-sx-body" },
+  // A state beside a figure (合格圏・あと少し・要復習): the pale ground and dark ink of Pill.
+  ok: { box: "bg-sx-ok-bg text-sx-ok-ink" },
+  warn: { box: "bg-sx-warn-bg text-sx-warn-ink" },
+  error: { box: "bg-sx-error-bg text-sx-error-ink" },
   // The action of an access rule. Green and red carry a meaning here, so each one also has an icon and
   // its text (never color alone). The solid fills are the dark ok/error inks with white text (5.70:1 and
   // 7.10:1); the implicit deny is only an outline, so it reads as a different thing from a rule that was written.

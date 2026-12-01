@@ -18,6 +18,8 @@
 | 操作の結果を一行だけ伝える                           | `StatusLine`（`Page` の `status`）                                                                                                                |
 | 状態を示す小さな表示                                 | `Pill`・`Tag`・`SaveStatus`                                                                                                                       |
 | 全体のうちどれだけか（進み具合・正答率）             | `Meter`（並べるときは画面で `ul` に入れる）                                                                                                       |
+| 大事な数字を並べる（件数・時間・率）                 | `Stat`・`StatGroup`（単位が2つなら `StatUnit`）                                                                                                   |
+| 1本の棒を内訳（正解・不正解など）に分ける            | `SplitMeter`（文字を出さない。意味は `Legend` で添える）                                                                                          |
 | 記事・解説のような読むための長い文                   | `Prose`（中に Markdown を描いた要素を入れる。選択肢のように幅いっぱいの物と並べるときは `width="full"`）                                          |
 | 試験の解答欄（選択肢から選ぶ・組み合わせ・並べ替え） | `ChoiceList`（組み合わせは `MatchList`、並べ替えは `OrderList`＋`OptionIndex`。印・案内・正誤の文は `ChoiceMark`・`AnswerHint`・`AnswerVerdict`） |
 | 一覧の表（1行1件）                                   | `Table`・`THead`・`Th`・`Tr`・`RowHead`・`Td`                                                                                                     |
@@ -78,7 +80,7 @@
 
 `npm install` のあと `npm run dev` で `/gallery/` を開く。`npm run check` が整形・テスト（台帳と書き方）・型・検査の道具のビルドを見る。
 
-見た目を変えたら `npm run e2e` を流す。見本ページを Playwright（Chromium、locale `ja-JP`）で撮る。プロジェクトは2つで、`desktop`（1440×900。下の基準画像）と `narrow`（Pixel 7 の 412×915。基準画像は `e2e/__screenshots__/narrow/`、監査・はみ出しの検査〔`e2e/narrow.spec.ts`〕と引き出しの確かめも流す）。`desktop` は、`e2e/__screenshots__/` の基準画像と1ピクセルも違わないことを見る（先頭の画面と `?open=` の7状態と `?shell=account` に加え、20の節ごとに1枚。節の画像は、節が入る高さの窓で撮る）。落ちたら `npm run e2e -- --last-failed` で落ちた分だけ流し直す。差分は人が見て、意図した変えならそのとき `npm run e2e -- --update-snapshots` で基準画像を撮り直して承認する（画像はプラットフォームごとで、いまは `darwin`）。部品を変える・足すときは、同じコミットで基準画像を更新する。ポートは `E2E_WEB_PORT`（既定 5191）で変えられる。
+見た目を変えたら `npm run e2e` を流す。見本ページを Playwright（Chromium、locale `ja-JP`）で撮る。プロジェクトは2つで、`desktop`（1440×900。下の基準画像）と `narrow`（Pixel 7 の 412×915。基準画像は `e2e/__screenshots__/narrow/`、監査・はみ出しの検査〔`e2e/narrow.spec.ts`〕と引き出しの確かめも流す）。`desktop` は、`e2e/__screenshots__/` の基準画像と1ピクセルも違わないことを見る（先頭の画面と `?open=` の7状態と `?shell=account` に加え、22の節ごとに1枚。節の画像は、節が入る高さの窓で撮る）。落ちたら `npm run e2e -- --last-failed` で落ちた分だけ流し直す。差分は人が見て、意図した変えならそのとき `npm run e2e -- --update-snapshots` で基準画像を撮り直して承認する（画像はプラットフォームごとで、いまは `darwin`）。部品を変える・足すときは、同じコミットで基準画像を更新する。ポートは `E2E_WEB_PORT`（既定 5191）で変えられる。
 
 重いので、予備の MacBook Air でも流せる：`offload run -f test-results -- npm run e2e`（`.offload.toml` が、Air に入れるもの〔`npm ci` と Playwright の chromium〕と持ち帰る `test-results`、空きポートを `E2E_WEB_PORT` に配ることを決める。基準画像はこの Mac のものと1ピクセルも違わない）。この Mac で別の作業コピーと並べて流すときは、`E2E_WEB_PORT=5293 npm run e2e` のように作業コピーごとに違う番号を渡す。
 
