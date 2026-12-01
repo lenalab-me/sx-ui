@@ -450,7 +450,7 @@ export function Shell({
   return (
     <div
       data-nd
-      className="box-border h-dvh bg-sx-frame p-0 font-sx text-sx-base leading-[1.6] text-sx-strong antialiased scheme-light md:p-1.5 [line-break:strict] [word-break:auto-phrase]"
+      className="box-border h-dvh bg-sx-frame p-0 font-sx text-sx-base leading-[1.6] text-sx-strong antialiased scheme-light md:p-1.5 md:has-[[data-exam-stage]]:p-0 [line-break:strict] [word-break:auto-phrase]"
     >
       <a
         href="#main"
@@ -459,7 +459,7 @@ export function Shell({
         本文へ移動
       </a>
       {/* relative: sr-only text is absolutely positioned and must not stretch the document */}
-      <div className="relative box-border flex h-full flex-col overflow-clip bg-sx-canvas md:flex-row md:rounded-sx-frame md:border md:border-sx-line">
+      <div className="relative box-border flex h-full flex-col overflow-clip bg-sx-canvas md:flex-row md:rounded-sx-frame md:border md:border-sx-line md:has-[[data-exam-stage]]:rounded-none md:has-[[data-exam-stage]]:border-0">
         <TopBar
           product={product}
           mark={mark}

@@ -112,8 +112,13 @@ export function ExamStage({
   const [tools] = useState(canMarkText);
   return (
     <InExamStage.Provider value={true}>
-      {/* The page's own greys, kept here so the footer's buttons can take them back (see the footer). */}
-      <div className="flex min-h-0 flex-1 justify-center bg-sx-stage-backdrop [--sx-page-muted:var(--color-sx-muted)] [--sx-page-body:var(--color-sx-body)]">
+      {/* The page's own greys are kept here so the footer's buttons can take them back (see the footer).
+          data-exam-stage: the Shell drops its frame (the margin, the line and the round corners) around a stage,
+          so the monitor is square to the window's edges as the test centre's is. */}
+      <div
+        data-exam-stage
+        className="flex min-h-0 flex-1 justify-center bg-sx-stage-backdrop [--sx-page-muted:var(--color-sx-muted)] [--sx-page-body:var(--color-sx-body)]"
+      >
         <div
           className={`flex h-full min-h-0 max-w-full flex-col overflow-hidden bg-sx-surface ${WIDTH[ratio]}`}
           data-ratio={ratio}
