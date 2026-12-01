@@ -2068,6 +2068,43 @@ function Gallery() {
               </Table>
             </Card>
           </div>
+          {/* A box of whole pixels, as the one above. */}
+          <div className="flex h-128 flex-col gap-3 md:h-64">
+            <SectionHeader
+              title="余りを1つの列が受け取る表（fit と Th の grow）"
+              level={3}
+            />
+            <SupportText>
+              表を枠の幅いっぱいに広げるときは、余りを受け取る列の Th
+              に「grow」を付けます（機器設定の表の列の「grow」と同じ意味）。ほかの列は中身の幅のままで、右端の空白は出ません。
+            </SupportText>
+            <Card label="余りを1つの列が受け取る表の例" flush>
+              <Table caption="余りを1つの列が受け取る表" stack fit>
+                <THead>
+                  <Th>拠点番号</Th>
+                  <Th grow>拠点名</Th>
+                  <Th>種別</Th>
+                  <Th numeric>機器数</Th>
+                </THead>
+                <tbody>
+                  {rows.slice(0, 2).map((r) => (
+                    <Tr key={r.number}>
+                      <RowHead nowrap>{r.number}</RowHead>
+                      <Td nowrap label="拠点名">
+                        <TextLink href={`#grow-${r.number}`}>{r.name}</TextLink>
+                      </Td>
+                      <Td nowrap label="種別">
+                        {r.kind}
+                      </Td>
+                      <Td numeric label="機器数">
+                        {r.devices}
+                      </Td>
+                    </Tr>
+                  ))}
+                </tbody>
+              </Table>
+            </Card>
+          </div>
           {/* A box of whole pixels: the sections below move by whole pixels only, and their baseline
               images stay as they are. */}
           <div className="flex h-60 flex-col gap-3">

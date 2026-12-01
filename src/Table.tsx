@@ -31,6 +31,7 @@ function Filler() {
   return (
     <td
       aria-hidden="true"
+      data-filler
       role={stack ? "presentation" : undefined}
       className={`p-0 ${stack ? "max-md:hidden" : ""}`}
     />
@@ -118,7 +119,9 @@ type CellProps<E> = Omit<E, "className" | "style" | "scope"> & CellLook;
  * its longest text (no <colgroup> is needed; a column whose content has no width of its own, a
  * Meter, takes one from a <col>), and the room left over is an empty space at the right end, as in a
  * resizable table. A text wraps only when the frame is narrower than the columns' text. It is for a
- * table of short values (a date, a name, a tag, numbers); `resizable` wins over it.
+ * table of short values (a date, a name, a tag, numbers); `resizable` wins over it. A `Th` with
+ * `grow` (the same as DenseColumn's `grow`) takes the room left over itself: the other columns stay as
+ * wide as their content and the empty cell at the end gets none, so the table fills its frame.
  */
 export function Table({
   caption,
@@ -148,7 +151,8 @@ export function Table({
   // laid out at the width of its content (each column as wide as its longest text, or narrower when
   // the frame is), each header cell is held at the width it got, and the table is laid out again at
   // the full width with fixed columns: the room left over goes to the empty cell at the end. A table
-  // as wide as its frame is left as it is laid out. After every render (the rows change) and when the
+  // as wide as its frame is left as it is laid out. A column with `grow` is not held: with the empty
+  // cell held at 0, the room left over goes to it. After every render (the rows change) and when the
   // frame's width changes; stacked on a phone there are no columns to pack.
   useLayoutEffect(() => {
     const t = table.current;
@@ -158,9 +162,14 @@ export function Table({
       const heads = [
         ...t.querySelectorAll<HTMLElement>(":scope > thead > tr > th"),
       ];
+      const filler = t.querySelector<HTMLElement>(
+        ":scope > thead > tr > td[data-filler]",
+      );
+      const grows = heads.some((th) => th.hasAttribute("data-grow"));
       t.style.tableLayout = "";
       t.style.width = "";
       for (const th of heads) th.style.width = "";
+      if (filler) filler.style.width = "";
       if (stack && !window.matchMedia("(min-width: 48rem)").matches) return;
       t.style.width = "fit-content";
       const content = t.getBoundingClientRect().width;
@@ -169,7 +178,10 @@ export function Table({
         return;
       }
       const widths = heads.map((th) => th.getBoundingClientRect().width);
-      heads.forEach((th, i) => (th.style.width = `${widths[i]}px`));
+      heads.forEach((th, i) => {
+        if (!th.hasAttribute("data-grow")) th.style.width = `${widths[i]}px`;
+      });
+      if (grows && filler) filler.style.width = "0";
       t.style.width = "";
       t.style.tableLayout = "fixed";
     };
@@ -246,14 +258,19 @@ export function THead({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * A column header. `grow` (in a `fit` table) makes this column take the room the other columns leave,
+ * as DenseColumn's `grow` does.
+ */
 export function Th({
   children,
   align,
   numeric,
   nowrap,
   truncate,
+  grow = false,
   ...rest
-}: CellProps<ThHTMLAttributes<HTMLTableCellElement>>) {
+}: CellProps<ThHTMLAttributes<HTMLTableCellElement>> & { grow?: boolean }) {
   const stack = useContext(Stack);
   const resizable = useContext(Resizable);
   return (
@@ -263,6 +280,7 @@ export function Th({
       // A header of a resizable table stays on one line: a column too narrow for it shows as text
       // leaving its cell (the layout audit fails), not as a header broken in two.
       className={`px-3 font-normal first:pl-7 last:pr-7 ${resizable ? "relative" : ""} ${cellLook({ align, numeric, nowrap: nowrap || resizable, truncate })}`}
+      data-grow={grow || undefined}
       {...rest}
     >
       {children}

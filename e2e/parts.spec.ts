@@ -60,6 +60,35 @@ test.describe("部品の振る舞い", () => {
     expect(await table.getByRole("columnheader").count()).toBe(4);
   });
 
+  test("fit の表で grow の列は余った幅を受け取り、右端の空白は 0 になる。ほかの列は中身の幅のまま", async ({
+    page,
+  }) => {
+    await page.goto("/gallery/");
+    const plain = page.getByRole("table", { name: "中身で列の幅を決める表" });
+    const grown = page.getByRole("table", {
+      name: "余りを1つの列が受け取る表",
+    });
+    const width = async (table: typeof plain, name: string): Promise<number> =>
+      (await table
+        .getByRole("columnheader", { name, exact: true })
+        .boundingBox())!.width;
+    const filler = (table: typeof plain) =>
+      table.locator("thead td[data-filler]");
+    const frame = async (table: typeof plain) =>
+      table.evaluate((t) => t.parentElement!.clientWidth);
+    // Without grow the room left over is the empty cell on the right.
+    expect((await filler(plain).boundingBox())!.width).toBeGreaterThan(100);
+    // With grow the empty cell has none, and the table fills its frame.
+    expect((await filler(grown).boundingBox())!.width).toBe(0);
+    expect((await grown.boundingBox())!.width).toBe(await frame(grown));
+    // The other columns stay as wide as their content, as in the table without grow.
+    for (const name of ["拠点番号", "種別", "機器数"])
+      expect(await width(grown, name)).toBe(await width(plain, name));
+    expect(await width(grown, "拠点名")).toBeGreaterThan(
+      (await width(plain, "拠点名")) + 100,
+    );
+  });
+
   test("入力中の行（group）は、赤枠と指摘を見せないが、読み上げには残す", async ({
     page,
   }) => {
