@@ -3,12 +3,12 @@ import { StatusLine } from "./StatusLine";
 
 export type ExamStageRatio = "4:3" | "16:9";
 
-// How wide the monitor is for its height. The stage takes the whole height it is given and is no wider than
-// this many times it, so a line of the question is as long as on that monitor; a window narrower than that
-// gives the stage its whole width.
+// How wide the monitor is for its height. The stage takes the whole height it is given and is this many times
+// as wide, so a line of the question is as long as on that monitor; a window narrower than that gives the
+// stage its whole width (max-w-full wins over the ratio, the height staying whole).
 const WIDTH: Record<ExamStageRatio, string> = {
-  "4:3": "w-[min(100%,calc((100dvh-3rem)*4/3))]",
-  "16:9": "w-[min(100%,calc((100dvh-3rem)*16/9))]",
+  "4:3": "aspect-[4/3]",
+  "16:9": "aspect-video",
 };
 
 const InExamStage = createContext(false);
@@ -52,9 +52,9 @@ export function ExamStage({
   return (
     <InExamStage.Provider value={true}>
       {/* The page's own greys, kept here so the footer's buttons can take them back (see the footer). */}
-      <div className="flex min-h-0 flex-1 justify-center bg-sx-stage-backdrop p-3 [--sx-page-muted:var(--color-sx-muted)] [--sx-page-body:var(--color-sx-body)]">
+      <div className="flex min-h-0 flex-1 justify-center bg-sx-stage-backdrop [--sx-page-muted:var(--color-sx-muted)] [--sx-page-body:var(--color-sx-body)]">
         <div
-          className={`flex h-full min-h-0 flex-col overflow-hidden bg-sx-surface ${WIDTH[ratio]}`}
+          className={`flex h-full min-h-0 max-w-full flex-col overflow-hidden bg-sx-surface ${WIDTH[ratio]}`}
           data-ratio={ratio}
         >
           <header className="flex min-h-11 shrink-0 items-center gap-4 bg-sx-stage-bar px-3 py-1 text-sx-meta text-sx-on-solid">
