@@ -1,5 +1,14 @@
-import { createContext, useContext, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { focusRing } from "./focus";
+import { Icon } from "./icons";
 import { StatusLine } from "./StatusLine";
+import { canMarkText, useTextMarks, type TextMarkKind } from "./textMarks";
 
 export type ExamStageRatio = "4:3" | "16:9";
 
@@ -20,6 +29,47 @@ const InExamStage = createContext(false);
  */
 export const useInExamStage = (): boolean => useContext(InExamStage);
 
+const MARK_TOOLS: {
+  kind: TextMarkKind;
+  label: string;
+  icon: "highlighter" | "strikethrough";
+}[] = [
+  { kind: "highlight", label: "ハイライト", icon: "highlighter" },
+  { kind: "strike", label: "取り消し線", icon: "strikethrough" },
+];
+
+// A tool on the strip. Pressing it must not take the reader's selection away, so the press does not move focus.
+function MarkTool({
+  label,
+  icon,
+  swatch,
+  onMark,
+}: {
+  label: string;
+  icon: "highlighter" | "strikethrough";
+  swatch: boolean;
+  onMark: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onPointerDown={(e) => e.preventDefault()}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onMark}
+      className={`inline-flex h-7 items-center gap-1.5 rounded-sx-tile px-2 text-sx-meta text-sx-on-solid hover:bg-sx-stage-bar/40 ${focusRing}`}
+    >
+      {swatch && (
+        <span
+          aria-hidden="true"
+          className="size-3.5 rounded-sx-check bg-sx-mark"
+        />
+      )}
+      <Icon name={icon} size={14} />
+      {label}
+    </button>
+  );
+}
+
 /**
  * A question screen laid out like the monitor of a test centre, in place of `Page` (in a `Shell` whose `pane`
  * is false): a dark band at the top (the exam's name, the screen's h1, at the left; `meta` such as the time and
@@ -28,6 +78,11 @@ export const useInExamStage = (): boolean => useContext(InExamStage);
  * (the buttons that answer and move on) at the right end. The monitor is `ratio` wide for its height, on a dark
  * backdrop. main is id="main" with tabIndex=-1, like `Page`'s, and `status` is its role=status line. It is for
  * a desk: a phone has no monitor to rehearse for, so the screen gives a phone `Page` instead.
+ *
+ * With `marks` (a key that changes with the question, such as its id) the strip becomes a band of tools (a group named 問題文の印) with ハイライト
+ * and 取り消し線, as the test centre's: the reader selects words in main and presses one to mark them (pressing it
+ * again on marked words takes the mark off). The marks are drawn over the text (useTextMarks) and go when `marks`
+ * changes; they are not saved. A browser that cannot draw them gets the plain strip.
  */
 export function ExamStage({
   ratio,
@@ -38,6 +93,7 @@ export function ExamStage({
   status = null,
   children,
   footer,
+  marks,
 }: {
   ratio: ExamStageRatio;
   title: ReactNode;
@@ -48,7 +104,11 @@ export function ExamStage({
   status?: string | null;
   children: ReactNode;
   footer?: ReactNode;
+  marks?: string;
 }) {
+  const main = useRef<HTMLElement>(null);
+  const { mark } = useTextMarks(main, marks);
+  const [tools] = useState(canMarkText);
   return (
     <InExamStage.Provider value={true}>
       {/* The page's own greys, kept here so the footer's buttons can take them back (see the footer). */}
@@ -69,8 +129,30 @@ export function ExamStage({
               )}
             </div>
           </header>
-          <div className="h-2 shrink-0 bg-sx-stage-strip" aria-hidden="true" />
+          {marks !== undefined && tools ? (
+            <div
+              role="group"
+              aria-label="問題文の印"
+              className="relative z-10 flex shrink-0 items-center gap-1 bg-sx-stage-strip px-2 py-0.5"
+            >
+              {MARK_TOOLS.map((t) => (
+                <MarkTool
+                  key={t.kind}
+                  label={t.label}
+                  icon={t.icon}
+                  swatch={t.kind === "highlight"}
+                  onMark={() => mark(t.kind)}
+                />
+              ))}
+            </div>
+          ) : (
+            <div
+              className="h-2 shrink-0 bg-sx-stage-strip"
+              aria-hidden="true"
+            />
+          )}
           <main
+            ref={main}
             id="main"
             tabIndex={-1}
             className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 outline-none"

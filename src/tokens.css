@@ -47,6 +47,8 @@
   --color-sx-stage-strip: #5434b0;
   --color-sx-stage-backdrop: #2b2b30;
   --color-sx-stage-muted: #d4cfee;
+  /* A highlighter's yellow, under sx-strong words (useTextMarks) */
+  --color-sx-mark: #fde047;
   --radius-sx-control: 12px;
   --radius-sx-tile: 10px;
   --radius-sx-card: 20px;

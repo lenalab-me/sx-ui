@@ -175,6 +175,45 @@ test.describe("部品の振る舞い", () => {
     ).toHaveCount(0);
   });
 
+  test("試験会場の画面で、選んだ文字にハイライトと取り消し線を付け、同じ所でもう一度押すと外れる。選択肢の文字をなぞっても、その選択肢は選ばれない", async ({
+    page,
+  }) => {
+    await page.goto("/gallery/?shell=stage");
+    const marked = (name: string) =>
+      page.evaluate((n) => CSS.highlights.get(n)?.size ?? 0, name);
+    const drag = async (text: string) => {
+      const box = (await page.getByText(text).boundingBox())!;
+      await page.mouse.move(box.x + 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, {
+        steps: 8,
+      });
+      await page.mouse.up();
+    };
+    const tools = page.getByRole("group", { name: "問題文の印" });
+    await drag("トランクポート");
+    await expect(
+      page.getByRole("radio", { name: /トランクポート/ }),
+    ).not.toBeChecked();
+    await tools.getByRole("button", { name: "ハイライト" }).click();
+    expect(await marked("sx-highlight")).toBe(1);
+    expect(await page.evaluate(() => window.getSelection()?.isCollapsed)).toBe(
+      true,
+    );
+    await drag("トランクポート");
+    await tools.getByRole("button", { name: "取り消し線" }).click();
+    expect(await marked("sx-strike")).toBe(1);
+    await drag("トランクポート");
+    await tools.getByRole("button", { name: "ハイライト" }).click();
+    expect(await marked("sx-highlight")).toBe(0);
+    expect(await marked("sx-strike")).toBe(1);
+    // A plain click still chooses.
+    await page.getByText("トランクポート").click();
+    await expect(
+      page.getByRole("radio", { name: /トランクポート/ }),
+    ).toBeChecked();
+  });
+
   test("論理接続図の読み上げ用の表は、上の楕円（WAN）も言う", async ({
     page,
   }) => {

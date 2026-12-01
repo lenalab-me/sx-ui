@@ -118,6 +118,21 @@ export function ChoiceList({
             <label
               key={c.id}
               className={`flex items-start gap-3 rounded-sx-tile px-2 py-1.5 ${focusRingWithin} ${plainBox}`}
+              // Dragging over a choice's words to mark them (ExamStage's tools) is not choosing it (Safari clicks the
+              // label when the drag ends on it). A key or assistive technology (detail 0), or the input itself, still
+              // chooses, and so does a click while words elsewhere stay selected.
+              onClick={(e) => {
+                if (e.detail === 0 || e.target === e.currentTarget.control)
+                  return;
+                const selection = window.getSelection();
+                if (
+                  selection &&
+                  !selection.isCollapsed &&
+                  selection.rangeCount > 0 &&
+                  selection.getRangeAt(0).intersectsNode(e.currentTarget)
+                )
+                  e.preventDefault();
+              }}
             >
               <input
                 type={multiple ? "checkbox" : "radio"}

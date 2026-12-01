@@ -1,0 +1,11 @@
+/* The marks a reader puts on a question's words (useTextMarks, the buttons on ExamStage's strip). They are CSS
+   highlights drawn over the text, so they need rules of their own: ::highlight() cannot be written as a class. */
+::highlight(sx-highlight) {
+  background-color: var(--color-sx-mark);
+  color: var(--color-sx-strong);
+}
+::highlight(sx-strike) {
+  text-decoration-line: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: currentColor;
+}

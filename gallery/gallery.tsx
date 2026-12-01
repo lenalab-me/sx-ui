@@ -235,12 +235,14 @@ const iconNames = Object.keys({
   "eye-off": true,
   "file-cog": true,
   "file-text": true,
+  highlighter: true,
   info: true,
   "layout-grid": true,
   maximize: true,
   menu: true,
   plus: true,
   refresh: true,
+  strikethrough: true,
   trash: true,
   "triangle-alert": true,
   undo: true,
@@ -305,6 +307,7 @@ function StageGallery() {
           />
         }
         heading="問題 1"
+        marks="q1"
         footer={
           <>
             <Button size="md" variant="secondary">
@@ -2188,7 +2191,7 @@ function Gallery() {
         <Section
           title="試験会場の画面"
           parts={["ExamStage"]}
-          use="試験会場のモニターに似せた問題の画面で、Page の代わりに「pane」を「false」にした Shell に入れます。上の濃い帯の左に試験の名前（画面の見出し）、右に「meta」（残り時間・問題の番号）と「menu」（Menu の「icon」を「menu」にした ☰。中断などの操作）、その下に細い色の帯、白い本文（カードの枠なし。上に「heading」で問題の番号）、下の濃い帯の右端に「footer」（答える・次へのボタン）が並びます。「ratio」はモニターの比率（4:3・16:9）で、高さいっぱいを使い、幅は高さのその倍まで（4:3 なら 1 行が 4:3 のモニターと同じ長さ）。窓がそれより狭ければ幅いっぱいです。モニターの外は暗い面です。中の ChoiceList は、会場の画面と同じく小さな丸（複数選ぶ問題は四角）・記号・文だけの行になり、枠とキーの印を出しません（結果の示し方は同じ）。画面は useInExamStage で、会場の画面にない物（分野の札など）を外せます。全体は ?shell=stage（16:9 は &ratio=16:9）で見られます。"
+          use="試験会場のモニターに似せた問題の画面で、Page の代わりに「pane」を「false」にした Shell に入れます。上の濃い帯の左に試験の名前（画面の見出し）、右に「meta」（残り時間・問題の番号）と「menu」（Menu の「icon」を「menu」にした ☰。中断などの操作）、その下に細い色の帯、白い本文（カードの枠なし。上に「heading」で問題の番号）、下の濃い帯の右端に「footer」（答える・次へのボタン）が並びます。「ratio」はモニターの比率（4:3・16:9）で、高さいっぱいを使い、幅は高さのその倍まで（4:3 なら 1 行が 4:3 のモニターと同じ長さ）。窓がそれより狭ければ幅いっぱいです。モニターの外は暗い面です。中の ChoiceList は、会場の画面と同じく小さな丸（複数選ぶ問題は四角）・記号・文だけの行になり、枠とキーの印を出しません（結果の示し方は同じ）。画面は useInExamStage で、会場の画面にない物（分野の札など）を外せます。「marks」に問題ごとに変わる値（問題の ID など）を渡すと、細い帯が会場と同じ道具の帯になり、本文の文字をドラッグで選んで「ハイライト」「取り消し線」を押すと印が付きます（同じ所でもう一度押すと外れる。選択肢の文字をなぞっても、その選択肢は選ばれない）。印は文字の上に重ねて描くだけで保存せず、「marks」が変わると消えます。全体は ?shell=stage（16:9 は &ratio=16:9）で見られます。"
           narrow="狭い画面（幅 768px 未満。スマホ）には練習するモニターがないので、使いません。画面はスマホでは Page を出します。"
         >
           <TextLink href="?shell=stage">試験会場の画面（4:3）を開く</TextLink>
