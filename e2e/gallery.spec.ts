@@ -51,6 +51,16 @@ const states = [
     path: "/gallery/?shell=focus",
     title: "左ペインのない枠",
   },
+  {
+    id: "gallery-shell-stage",
+    path: "/gallery/?shell=stage",
+    title: "試験会場の画面（4:3）",
+  },
+  {
+    id: "gallery-shell-stage-wide",
+    path: "/gallery/?shell=stage&ratio=16:9",
+    title: "試験会場の画面（16:9）",
+  },
 ];
 
 for (const state of states) {

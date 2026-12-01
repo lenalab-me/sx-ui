@@ -24,6 +24,7 @@ export {
 } from "./Diagram";
 export { Disclosure } from "./Disclosure";
 export { EmptyState } from "./EmptyState";
+export { ExamStage, useInExamStage, type ExamStageRatio } from "./ExamStage";
 export {
   Checkbox,
   CheckboxInput,

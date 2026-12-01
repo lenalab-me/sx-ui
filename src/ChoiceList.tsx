@@ -6,7 +6,9 @@ import {
   ChoiceMark,
   type ChoiceMarkState,
 } from "./Answer";
+import { useInExamStage } from "./ExamStage";
 import { focusRingWithin } from "./focus";
+import { Icon } from "./icons";
 import { Kbd } from "./Kbd";
 
 /**
@@ -17,6 +19,8 @@ import { Kbd } from "./Kbd";
  * taken back. `name` names the group for a screen reader. The hidden line that speaks the result once
  * revealed is part of this; the screen does not repeat the verdict in a Notice. A choice's `shortcut` (the key
  * that chooses it, "1") is shown at the end of the row until the choices are revealed; the screen listens for it.
+ * On an ExamStage the choices are drawn as a test centre's: a small round (or square) mark, the letter and the
+ * words, with no box and no key; the result is said the same way.
  */
 export function ChoiceList({
   name,
@@ -41,6 +45,7 @@ export function ChoiceList({
   max?: number;
 }) {
   const group = useId();
+  const plain = useInExamStage();
   const full = multiple && !revealed && selected.length >= max;
   const toggle = (id: string) => {
     if (!multiple) return onChange([id]);
@@ -92,6 +97,61 @@ export function ChoiceList({
           // A muted surface and muted text, not opacity: sx-muted on sx-fill is 4.5:1.
           dim: "cursor-not-allowed border-sx-line bg-sx-fill text-sx-muted",
         }[state];
+        const plainBox = {
+          idle: revealed ? "" : "cursor-pointer hover:bg-sx-subtle",
+          chosen: "cursor-pointer",
+          correct: "bg-sx-ok-bg",
+          wrong: "bg-sx-error-bg",
+          missed: "",
+          dim: "cursor-not-allowed text-sx-muted",
+        }[state];
+        const verdict = (
+          <>
+            {(state === "correct" || state === "missed") && (
+              <AnswerVerdict correct mine={chosen} />
+            )}
+            {state === "wrong" && <AnswerVerdict correct={false} />}
+          </>
+        );
+        if (plain) {
+          return (
+            <label
+              key={c.id}
+              className={`flex items-start gap-3 rounded-sx-tile px-2 py-1.5 ${focusRingWithin} ${plainBox}`}
+            >
+              <input
+                type={multiple ? "checkbox" : "radio"}
+                name={group}
+                className="sr-only"
+                checked={chosen}
+                disabled={revealed || dim}
+                onChange={() => toggle(c.id)}
+                aria-keyshortcuts={revealed ? undefined : c.shortcut}
+              />
+              <span
+                aria-hidden="true"
+                className={`mt-1 flex size-4 shrink-0 items-center justify-center border border-sx-control bg-sx-surface text-sx-strong ${multiple ? "rounded-sx-check" : "rounded-full"}`}
+              >
+                {chosen &&
+                  (multiple ? (
+                    <Icon name="check" size={12} />
+                  ) : (
+                    <span className="size-2 rounded-full bg-sx-strong" />
+                  ))}
+              </span>
+              <span aria-hidden="true" className="w-5 shrink-0 font-semibold">
+                {`${c.id}.`}
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span>
+                  <span className="sr-only">{c.id}：</span>
+                  {c.label}
+                </span>
+                {verdict}
+              </span>
+            </label>
+          );
+        }
         return (
           <label
             key={c.id}
@@ -115,10 +175,7 @@ export function ChoiceList({
                 <span className="sr-only">{c.id}：</span>
                 {c.label}
               </span>
-              {(state === "correct" || state === "missed") && (
-                <AnswerVerdict correct mine={chosen} />
-              )}
-              {state === "wrong" && <AnswerVerdict correct={false} />}
+              {verdict}
             </span>
             {c.shortcut && !revealed && <Kbd keys={c.shortcut} />}
           </label>

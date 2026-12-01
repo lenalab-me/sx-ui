@@ -18,6 +18,8 @@ const paths = [
   "/gallery/?open=table-menu",
   "/gallery/?shell=account",
   "/gallery/?shell=focus",
+  "/gallery/?shell=stage",
+  "/gallery/?shell=stage&ratio=16:9",
 ];
 
 for (const path of paths) {

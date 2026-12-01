@@ -7,6 +7,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { IconButton } from "./Button";
+import type { IconName } from "./icons";
 import { focusRing } from "./focus";
 import { anchoredStyle, anchorNameOf, useTopLayer } from "./topLayer";
 
@@ -22,16 +23,19 @@ export interface MenuItem {
  * The "…" menu at the end of a row (role=menu). Up/down arrows, Home and End move; Esc closes and
  * returns to the button (inside a modal, only the menu closes; the next Esc closes the modal). Selecting an item also returns focus to the button (a modal opened from
  * an item returns here when it closes). defaultOpen is for opening it from a URL. The list is
- * shown in the top layer (popover), so a table frame or a modal does not clip it.
+ * shown in the top layer (popover), so a table frame or a modal does not clip it. `icon` is the button's
+ * icon: "ellipsis" (…) at the end of a row, "menu" (☰) for the menu of a whole screen.
  */
 export function Menu({
   label,
   items,
   defaultOpen = false,
+  icon = "ellipsis",
 }: {
   label: string;
   items: MenuItem[];
   defaultOpen?: boolean;
+  icon?: Extract<IconName, "ellipsis" | "menu">;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const button = useRef<HTMLButtonElement>(null);
@@ -92,7 +96,7 @@ export function Menu({
       <IconButton
         ref={button}
         label={label}
-        icon="ellipsis"
+        icon={icon}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? id : undefined}

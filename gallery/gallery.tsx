@@ -29,6 +29,8 @@ import {
   DiagramRouteError,
   Disclosure,
   EmptyState,
+  ExamStage,
+  type ExamStageRatio,
   ErrorText,
   Field,
   FieldGrid,
@@ -236,6 +238,7 @@ const iconNames = Object.keys({
   info: true,
   "layout-grid": true,
   maximize: true,
+  menu: true,
   plus: true,
   refresh: true,
   trash: true,
@@ -275,6 +278,58 @@ const signedIn =
 const focused = new URLSearchParams(location.search).get("shell") === "focus";
 // ?busy (with ?open=modal): the modal while it is sending, which Esc and "閉じる" do not close (e2e/parts.spec.ts).
 const busy = new URLSearchParams(location.search).has("busy");
+// ?shell=stage (&ratio=16:9): a question on the screen of a test centre (ExamStage), in place of the page.
+const stage = new URLSearchParams(location.search).get("shell") === "stage";
+const stageRatio: ExamStageRatio =
+  new URLSearchParams(location.search).get("ratio") === "16:9" ? "16:9" : "4:3";
+
+// The whole of ?shell=stage: a made-up question, its choices and the buttons that answer and move on.
+function StageGallery() {
+  const [selected, setSelected] = useState<string[]>([]);
+  return (
+    <Shell product="sx-ui" homeHref="./" entries={navEntries} pane={false}>
+      <ExamStage
+        ratio={stageRatio}
+        title="見本の試験"
+        meta={
+          <>
+            <span>残り 2:59:58</span>
+            <span>1 / 150</span>
+          </>
+        }
+        menu={
+          <Menu
+            label="メニュー"
+            icon="menu"
+            items={[{ label: "途中で終了する" }, { label: "ホームへ戻る" }]}
+          />
+        }
+        heading="問題 1"
+        footer={
+          <>
+            <Button size="md" variant="secondary">
+              あとで
+            </Button>
+            <Button size="md" variant="primary" icon="arrow-right">
+              次へ
+            </Button>
+          </>
+        }
+      >
+        <p>
+          スイッチの2つのポートの間で、複数の VLAN
+          のフレームを運ぶ設定にしたい。最も適切なポートの種類はどれか？
+        </p>
+        <ChoiceList
+          name="解答"
+          choices={singleChoices}
+          selected={selected}
+          onChange={setSelected}
+        />
+      </ExamStage>
+    </Shell>
+  );
+}
 
 // The heading is the title and the names in `parts`, so the names are written once.
 function Section({
@@ -2130,6 +2185,18 @@ function Gallery() {
 
         <AnswerSamples />
 
+        <Section
+          title="試験会場の画面"
+          parts={["ExamStage"]}
+          use="試験会場のモニターに似せた問題の画面で、Page の代わりに「pane」を「false」にした Shell に入れます。上の濃い帯の左に試験の名前（画面の見出し）、右に「meta」（残り時間・問題の番号）と「menu」（Menu の「icon」を「menu」にした ☰。中断などの操作）、その下に細い色の帯、白い本文（カードの枠なし。上に「heading」で問題の番号）、下の濃い帯の右端に「footer」（答える・次へのボタン）が並びます。「ratio」はモニターの比率（4:3・16:9）で、高さいっぱいを使い、幅は高さのその倍まで（4:3 なら 1 行が 4:3 のモニターと同じ長さ）。窓がそれより狭ければ幅いっぱいです。モニターの外は暗い面です。中の ChoiceList は、会場の画面と同じく小さな丸（複数選ぶ問題は四角）・記号・文だけの行になり、枠とキーの印を出しません（結果の示し方は同じ）。画面は useInExamStage で、会場の画面にない物（分野の札など）を外せます。全体は ?shell=stage（16:9 は &ratio=16:9）で見られます。"
+          narrow="狭い画面（幅 768px 未満。スマホ）には練習するモニターがないので、使いません。画面はスマホでは Page を出します。"
+        >
+          <TextLink href="?shell=stage">試験会場の画面（4:3）を開く</TextLink>
+          <TextLink href="?shell=stage&ratio=16:9">
+            試験会場の画面（16:9）を開く
+          </TextLink>
+        </Section>
+
         {modal && (
           <Modal
             title="拠点を追加"
@@ -2244,7 +2311,5 @@ function Gallery() {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <Gallery />
-  </StrictMode>,
+  <StrictMode>{stage ? <StageGallery /> : <Gallery />}</StrictMode>,
 );
