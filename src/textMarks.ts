@@ -9,6 +9,59 @@ const NAME: Record<TextMarkKind, string> = {
   strike: "sx-strike",
 };
 
+/**
+ * A stretch of marked words inside one named area: the nearest element with `data-sx-mark-area` (Prose's `markArea`,
+ * a ChoiceList choice's words as `choice:<id>`). `start` and `end` count characters of the area's text as drawn
+ * (its textContent), and `text` is the words themselves.
+ */
+export type TextMarkPiece = {
+  area: string;
+  start: number;
+  end: number;
+  text: string;
+};
+
+/** A mark as it stands, in one area. */
+export type TextMark = TextMarkPiece & { kind: TextMarkKind };
+
+/**
+ * What one press of a tool did: put the mark on (`on`, the pieces of the mark as it now runs, joined with the marks
+ * it touched) or took it off (the pieces of the marks taken off), and every mark there is after it (`marks`). Words
+ * outside every named area are left out of the pieces, and a press that marks nothing reports nothing.
+ */
+export type TextMarkChange = {
+  kind: TextMarkKind;
+  on: boolean;
+  pieces: TextMarkPiece[];
+  marks: TextMark[];
+};
+
+const AREA = "data-sx-mark-area";
+
+// The characters of root's text before the point (node, offset).
+function offsetIn(root: Node, node: Node, offset: number): number {
+  const before = document.createRange();
+  before.setStart(root, 0);
+  before.setEnd(node, offset);
+  return before.toString().length;
+}
+
+// The pieces of range in the named areas inside root, in the order of the page. An area inside another counts as
+// its own, not as part of the outer one.
+function piecesOf(range: Range, root: HTMLElement): TextMarkPiece[] {
+  const pieces: TextMarkPiece[] = [];
+  for (const el of root.querySelectorAll<HTMLElement>(`[${AREA}]`)) {
+    const area = el.getAttribute(AREA);
+    if (!area || el.parentElement?.closest(`[${AREA}]`)) continue;
+    const part = clipToRoot(range, el);
+    if (!part) continue;
+    const start = offsetIn(el, part.startContainer, part.startOffset);
+    const text = part.toString();
+    pieces.push({ area, start, end: start + text.length, text });
+  }
+  return pieces;
+}
+
 /** Whether this browser can draw a mark: the CSS Custom Highlight API, without which no mark is offered. */
 export const canMarkText = (): boolean =>
   typeof CSS !== "undefined" &&
@@ -99,14 +152,21 @@ function toggleRange(marked: Range[], range: Range): Range[] {
  * (or takes it off, when they are marked already) and clears the selection. The marks are drawn over the text, not
  * written into it, so the screen's own nodes stay as they are; they go when `resetKey` changes (the next question)
  * and when the screen leaves. A browser without the CSS Custom Highlight API marks nothing (see canMarkText).
+ * `onChange` hears each press that changed a mark, with where the marks are (TextMarkChange), so that a screen can
+ * keep a record of them; the marks themselves stay here.
  */
 export function useTextMarks(
   root: RefObject<HTMLElement | null>,
   resetKey: string | undefined,
+  onChange?: (change: TextMarkChange) => void,
 ): { mark: (kind: TextMarkKind) => void } {
   const marks = useRef<Record<TextMarkKind, Range[]>>({
     highlight: [],
     strike: [],
+  });
+  const heard = useRef(onChange);
+  useEffect(() => {
+    heard.current = onChange;
   });
 
   useEffect(() => {
@@ -127,12 +187,27 @@ export function useTextMarks(
         return;
       const range = clipToRoot(selection.getRangeAt(0), el);
       if (!range) return;
-      marks.current[kind] = toggleRange(
-        marks.current[kind].filter((m) => alive(m, el)),
-        range,
-      );
-      CSS.highlights.set(NAME[kind], new Highlight(...marks.current[kind]));
+      const before = marks.current[kind].filter((m) => alive(m, el));
+      const after = toggleRange(before, range);
+      marks.current[kind] = after;
+      CSS.highlights.set(NAME[kind], new Highlight(...after));
       selection.removeAllRanges();
+      const listen = heard.current;
+      if (!listen) return;
+      const added = after.filter((m) => !before.includes(m));
+      const on = added.length > 0;
+      const changed = on ? added : before.filter((m) => !after.includes(m));
+      const all: TextMark[] = (["highlight", "strike"] as const).flatMap((k) =>
+        marks.current[k]
+          .filter((m) => alive(m, el))
+          .flatMap((m) => piecesOf(m, el).map((p) => ({ kind: k, ...p }))),
+      );
+      listen({
+        kind,
+        on,
+        pieces: changed.flatMap((m) => piecesOf(m, el)),
+        marks: all,
+      });
     },
     [root],
   );

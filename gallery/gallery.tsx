@@ -313,6 +313,13 @@ function StageGallery() {
         }
         heading="問題 1"
         marks="q1"
+        // The record of the marks, for e2e/parts.spec.ts to read; a screen would keep it with the answer.
+        onMarks={(change) => {
+          (window as { sxMarks?: unknown[] }).sxMarks = [
+            ...((window as { sxMarks?: unknown[] }).sxMarks ?? []),
+            change,
+          ];
+        }}
         footer={
           <>
             <Button size="md" variant="secondary">
@@ -324,7 +331,7 @@ function StageGallery() {
           </>
         }
       >
-        <p>
+        <p data-sx-mark-area="question">
           スイッチの2つのポートの間で、複数の VLAN
           のフレームを運ぶ設定にしたい。最も適切なポートの種類はどれか？
         </p>

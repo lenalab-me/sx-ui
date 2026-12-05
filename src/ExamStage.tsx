@@ -8,7 +8,12 @@ import {
 import { focusRing } from "./focus";
 import { Icon } from "./icons";
 import { StatusLine } from "./StatusLine";
-import { canMarkText, useTextMarks, type TextMarkKind } from "./textMarks";
+import {
+  canMarkText,
+  useTextMarks,
+  type TextMarkChange,
+  type TextMarkKind,
+} from "./textMarks";
 
 export type ExamStageRatio = "4:3" | "16:9";
 
@@ -83,7 +88,10 @@ function MarkTool({
  * With `marks` (a key that changes with the question, such as its id) the strip becomes a band of tools (a group named 問題文の印) with ハイライト
  * and 取り消し線, as the test centre's: the reader selects words in main and presses one to mark them (pressing it
  * again on marked words takes the mark off). The marks are drawn over the text (useTextMarks) and go when `marks`
- * changes; they are not saved. A browser that cannot draw them gets the plain strip.
+ * changes; they are not saved here. `onMarks` hears each press that changed a mark (TextMarkChange: what was put on
+ * or taken off, and every mark after it), so that a screen can keep a record of them: a mark is told by the named
+ * area it is in (Prose's `markArea`, `choice:<id>` for a ChoiceList choice's words) and the characters in it. A
+ * browser that cannot draw them gets the plain strip.
  */
 export function ExamStage({
   ratio,
@@ -95,6 +103,7 @@ export function ExamStage({
   children,
   footer,
   marks,
+  onMarks,
 }: {
   ratio: ExamStageRatio;
   title: ReactNode;
@@ -106,9 +115,10 @@ export function ExamStage({
   children: ReactNode;
   footer?: ReactNode;
   marks?: string;
+  onMarks?: (change: TextMarkChange) => void;
 }) {
   const main = useRef<HTMLElement>(null);
-  const { mark } = useTextMarks(main, marks);
+  const { mark } = useTextMarks(main, marks, onMarks);
   const [tools] = useState(canMarkText);
   return (
     <InExamStage.Provider value={true}>

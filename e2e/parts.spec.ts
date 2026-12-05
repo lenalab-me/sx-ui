@@ -243,6 +243,97 @@ test.describe("部品の振る舞い", () => {
     ).toBeChecked();
   });
 
+  test("試験会場の画面の印は、押すたびに onMarks へ、付けた・外した所（区域の名前と文字の位置）とそのあとの印の全部を渡す", async ({
+    page,
+  }) => {
+    await page.goto("/gallery/?shell=stage");
+    const tools = page.getByRole("group", { name: "問題文の印" });
+    // Select characters [from, to) of the first text in the element that holds `text`.
+    const select = (text: string, from: number, to: number) =>
+      page.evaluate(
+        ([t, a, b]) => {
+          const el = [...document.querySelectorAll("main *")].find(
+            (e) => e.children.length === 0 && e.textContent?.includes(t),
+          )!;
+          const node = [...el.childNodes].find((n) => n.nodeType === 3)!;
+          const offset = node.textContent!.indexOf(t);
+          window
+            .getSelection()!
+            .setBaseAndExtent(node, offset + a, node, offset + b);
+        },
+        [text, from, to] as const,
+      );
+    const changes = () =>
+      page.evaluate(() => (window as { sxMarks?: unknown[] }).sxMarks ?? []);
+
+    await select("スイッチ", 0, 4);
+    await tools.getByRole("button", { name: "ハイライト" }).click();
+    await select("トランクポート", 0, 4);
+    await tools.getByRole("button", { name: "取り消し線" }).click();
+    await select("トランクポート", 2, 7);
+    await tools.getByRole("button", { name: "取り消し線" }).click();
+    await select("トランクポート", 0, 7);
+    await tools.getByRole("button", { name: "取り消し線" }).click();
+
+    const highlight = {
+      kind: "highlight",
+      area: "question",
+      start: 0,
+      end: 4,
+      text: "スイッチ",
+    };
+    expect(await changes()).toEqual([
+      {
+        kind: "highlight",
+        on: true,
+        pieces: [{ area: "question", start: 0, end: 4, text: "スイッチ" }],
+        marks: [highlight],
+      },
+      {
+        kind: "strike",
+        on: true,
+        pieces: [{ area: "choice:B", start: 0, end: 4, text: "トランク" }],
+        marks: [
+          highlight,
+          {
+            kind: "strike",
+            area: "choice:B",
+            start: 0,
+            end: 4,
+            text: "トランク",
+          },
+        ],
+      },
+      // Marking words that touch a mark joins the two.
+      {
+        kind: "strike",
+        on: true,
+        pieces: [
+          { area: "choice:B", start: 0, end: 7, text: "トランクポート" },
+        ],
+        marks: [
+          highlight,
+          {
+            kind: "strike",
+            area: "choice:B",
+            start: 0,
+            end: 7,
+            text: "トランクポート",
+          },
+        ],
+      },
+      // Pressing it again on marked words takes the mark off.
+      {
+        kind: "strike",
+        on: false,
+        pieces: [
+          { area: "choice:B", start: 0, end: 7, text: "トランクポート" },
+        ],
+        marks: [highlight],
+      },
+    ]);
+  });
+
   test("論理接続図の読み上げ用の表は、上の楕円（WAN）も言う", async ({
     page,
   }) => {

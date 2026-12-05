@@ -25,6 +25,12 @@ export {
 export { Disclosure } from "./Disclosure";
 export { EmptyState } from "./EmptyState";
 export { ExamStage, useInExamStage, type ExamStageRatio } from "./ExamStage";
+export type {
+  TextMark,
+  TextMarkChange,
+  TextMarkKind,
+  TextMarkPiece,
+} from "./textMarks";
 export {
   Checkbox,
   CheckboxInput,

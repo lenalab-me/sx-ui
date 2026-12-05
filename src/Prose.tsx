@@ -29,14 +29,24 @@ const widths = {
  * elements; the screen renders Markdown (or sets sanitized HTML) inside it and does not style them.
  * `width="full"` takes the whole width of the parent instead, for a text that sits with things as wide as
  * the parent (a question's stem above its choices, which fill the card) and would otherwise wrap short of them.
+ * `markArea` names the text for ExamStage's record of the marks on it (its `onMarks` tells a mark by this name).
  */
 export function Prose({
   width = "readable",
+  markArea,
   children,
 }: {
   /** readable (default) keeps the lines at 720px at most; full fills the parent. */
   width?: keyof typeof widths;
+  markArea?: string;
   children: ReactNode;
 }) {
-  return <div className={`${widths[width]} ${prose}`.trim()}>{children}</div>;
+  return (
+    <div
+      className={`${widths[width]} ${prose}`.trim()}
+      data-sx-mark-area={markArea}
+    >
+      {children}
+    </div>
+  );
 }

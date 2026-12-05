@@ -158,10 +158,10 @@ export function ChoiceList({
                 {`${c.id}.`}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span>
-                  <span className="sr-only">{c.id}：</span>
-                  {c.label}
-                </span>
+                {/* The words alone are the choice's area for ExamStage's marks (its record counts their characters),
+                    so the id spoken before them stands beside it, out of the flow as sr-only is. */}
+                <span className="sr-only">{c.id}：</span>
+                <span data-sx-mark-area={`choice:${c.id}`}>{c.label}</span>
                 {verdict}
               </span>
             </label>
