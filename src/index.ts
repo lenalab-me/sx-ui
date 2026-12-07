@@ -91,6 +91,7 @@ export {
   type NavEntry,
   type NavIconName,
   type ShellAccount,
+  type ShellContext,
 } from "./Shell";
 export { type ControlSize } from "./size";
 export { StatusLine } from "./StatusLine";

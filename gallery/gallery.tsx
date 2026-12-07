@@ -278,7 +278,8 @@ const navEntries = (Object.keys(navLabels) as NavIconName[]).map((icon) => ({
 }));
 
 const opened = new URLSearchParams(location.search).get("open");
-// ?shell=account: the shell of an app with login (the user's name and sign-out at the bottom left, an initial in the logo).
+// ?shell=account: the shell of an app with login (the user's name and sign-out at the bottom left, an initial in the logo,
+// and what the app is working on under the logo).
 const signedIn =
   new URLSearchParams(location.search).get("shell") === "account";
 // ?shell=focus: the shell without its left pane (a screen that has the user's whole attention).
@@ -631,6 +632,16 @@ function Gallery() {
       entries={navEntries}
       pane={!focused}
       mark={signedIn ? "S" : undefined}
+      context={
+        signedIn
+          ? {
+              prefix: "対象",
+              label: "MIHON-01",
+              title: "見本拠点の更新工事（2026年度）",
+              href: "#context",
+            }
+          : undefined
+      }
       account={
         signedIn
           ? // A long address, as an app signed in through an IdP shows it: wraps before the @.
@@ -677,7 +688,7 @@ function Gallery() {
           title="画面の枠組み"
           narrow="狭い画面（幅 768px 未満。スマホ）では、左ペインが隠れて上端の帯（ロゴ・製品名・メニューのボタン）に変わり、ボタンを押すと同じ項目と「account」（名前・ログアウト）が右から出る引き出しに並びます（Esc・背景のクリック・項目の選択で閉じます。「pane」を「false」にした画面は、帯に製品名だけを出してメニューのボタンは出しません）。CardHead の「note」は、狭い画面ではタブの下に左そろえで出ます。Page・PageTitle も余白を詰め、操作を折り返します。画面は何も書き足さず、部品が切り替わります。"
           parts={["Shell", "Page", "PageTitle", "Card", "CardHead", "Crumbs"]}
-          use="Shell は左ペインとページの枠で、画面は Page を1つ入れます。左ペインの項目（「entries」）は名前（「icon」）でアイコンを選びます（home・list・tasks・calendar・users・package・chart・history・settings・projects・play・book・shield。この見本の左ペインに全部並んでいます）。ログインのあるアプリは「account」で左下に利用者の名前とログアウトを出し、「mark」でロゴに頭文字を入れます（?shell=account）。見出しの行は PageTitle（何の画面かを添えるときは「subtitle」。この見本の見出しの右）、白い面は Card、現在位置は Crumbs（Page に渡した経路から描かれる）です。Card の上端にタブを置くときは CardHead に下線のタブ（Tabs の「underline」）を入れ、その面が何を並べるかの案内は「note」で右に添えます。タブのない Card には使いません。Page の「footer」は、本文の下端に固定される帯（本文がスクロールしても動かない。この見本の画面の下端）で、工程や画面を前後に移るボタンを置きます（前へ・戻るは左端、次へは右端）。保存や削除のような操作は置かず、本文の中か Modal の下端の帯に置きます。"
+          use="Shell は左ペインとページの枠で、画面は Page を1つ入れます。左ペインの項目（「entries」）は名前（「icon」）でアイコンを選びます（home・list・tasks・calendar・users・package・chart・history・settings・projects・play・book・shield。この見本の左ペインに全部並んでいます）。ログインのあるアプリは「account」で左下に利用者の名前とログアウトを出し、「mark」でロゴに頭文字を入れます（?shell=account）。アプリ全体が何を対象にしているか（勉強中の試験・開いている案件）は「context」でロゴの下に 1 行で出します（短い「label」〔コード〕と前に添える「prefix」、全体の名前は「title」でツールチップと読み上げに。押すとそれを切り替える画面〔「href」〕へ行き、その画面では「current」。左ペインを畳むと label だけを小さく出し、スマホでは引き出しの上に出ます。?shell=account）。見出しの行は PageTitle（何の画面かを添えるときは「subtitle」。この見本の見出しの右）、白い面は Card、現在位置は Crumbs（Page に渡した経路から描かれる）です。Card の上端にタブを置くときは CardHead に下線のタブ（Tabs の「underline」）を入れ、その面が何を並べるかの案内は「note」で右に添えます。タブのない Card には使いません。Page の「footer」は、本文の下端に固定される帯（本文がスクロールしても動かない。この見本の画面の下端）で、工程や画面を前後に移るボタンを置きます（前へ・戻るは左端、次へは右端）。保存や削除のような操作は置かず、本文の中か Modal の下端の帯に置きます。"
         >
           <Crumbs
             items={[

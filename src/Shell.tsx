@@ -1,4 +1,5 @@
 import {
+  ArrowLeftRight,
   BookOpen,
   CalendarDays,
   ChartColumn,
@@ -56,6 +57,70 @@ export interface NavEntry {
   href: string;
   icon: NavIconName;
   current?: boolean;
+}
+
+/**
+ * What the whole app is working on, in one line under the logo (the exam being studied, the project open): a
+ * short `label` (a code), a word before it (`prefix`, 勉強中), the whole name in the tooltip (`title`), and the
+ * link to the screen that changes it. `current` marks it as the page shown, like an entry.
+ */
+export interface ShellContext {
+  label: string;
+  prefix?: string;
+  title?: string;
+  href: string;
+  current?: boolean;
+}
+
+/** The context's line: one row of the pane's width; collapsed, the label alone in a smaller size. */
+function ContextSlot({
+  context,
+  collapsed,
+}: {
+  context: ShellContext;
+  collapsed: boolean;
+}) {
+  const named = [context.prefix, context.label].filter(Boolean).join(" ");
+  return (
+    <a
+      href={context.href}
+      data-shell-context
+      title={context.title ?? named}
+      aria-current={context.current ? "page" : undefined}
+      className={`flex h-9 min-w-0 items-center gap-2 rounded-sx-control border bg-sx-surface text-sx-strong transition-colors hover:border-sx-accent ${focusRing} ${
+        context.current
+          ? "border-sx-accent bg-sx-accent-soft"
+          : "border-sx-line"
+      } ${collapsed ? "justify-center px-1" : "justify-between px-3"}`}
+    >
+      <span className="flex min-w-0 items-baseline gap-1.5">
+        {context.prefix && (
+          <span
+            className={
+              collapsed
+                ? "sr-only"
+                : "shrink-0 text-sx-meta whitespace-nowrap text-sx-muted"
+            }
+          >
+            {context.prefix}
+          </span>
+        )}
+        <span
+          className={`truncate font-semibold ${collapsed ? "text-sx-meta" : "text-sx-base"}`}
+        >
+          {context.label}
+        </span>
+        {context.title && context.title !== context.label && (
+          <span className="sr-only">{`（${context.title}）`}</span>
+        )}
+      </span>
+      {!collapsed && (
+        <span aria-hidden="true" className="shrink-0 text-sx-accent">
+          <ArrowLeftRight size={16} />
+        </span>
+      )}
+    </a>
+  );
 }
 
 function NavItem({
@@ -215,6 +280,7 @@ function Sidebar({
   collapsed,
   onToggle,
   account,
+  context,
 }: {
   product: string;
   mark?: string;
@@ -223,6 +289,7 @@ function Sidebar({
   collapsed: boolean;
   onToggle: () => void;
   account?: ShellAccount;
+  context?: ShellContext;
 }) {
   return (
     <aside
@@ -247,6 +314,8 @@ function Sidebar({
           <PanelLeft size={20} aria-hidden="true" />
         </button>
       </div>
+
+      {context && <ContextSlot context={context} collapsed={collapsed} />}
 
       <nav aria-label="メインメニュー">
         <ul className="flex flex-col gap-1">
@@ -277,6 +346,7 @@ function Drawer({
   entries,
   homeHref,
   account,
+  context,
   opener,
   onClose,
 }: {
@@ -285,6 +355,7 @@ function Drawer({
   entries: NavEntry[];
   homeHref: string;
   account?: ShellAccount;
+  context?: ShellContext;
   opener: { current: HTMLElement | null };
   onClose: () => void;
 }) {
@@ -338,6 +409,7 @@ function Drawer({
             <X size={22} aria-hidden="true" />
           </button>
         </div>
+        {context && <ContextSlot context={context} collapsed={false} />}
         <nav aria-label="メインメニュー">
           <ul className="flex flex-col gap-1">
             {entries.map((entry) => (
@@ -371,12 +443,14 @@ function TopBar({
   entries,
   homeHref,
   account,
+  context,
 }: {
   product: string;
   mark?: string;
   entries: NavEntry[];
   homeHref: string;
   account?: ShellAccount;
+  context?: ShellContext;
 }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -403,6 +477,7 @@ function TopBar({
           entries={entries}
           homeHref={homeHref}
           account={account}
+          context={context}
           opener={button}
           onClose={() => setOpen(false)}
         />
@@ -424,6 +499,7 @@ export function Shell({
   entries,
   homeHref,
   account,
+  context,
   pane = true,
   children,
 }: {
@@ -435,6 +511,8 @@ export function Shell({
   homeHref: string;
   /** The signed-in user for the bottom-left slot. Without it the slot says the app is used locally without login. */
   account?: ShellAccount;
+  /** What the whole app is working on, in a line under the logo (and at the top of the drawer on a phone). Not shown with `pane` false. */
+  context?: ShellContext;
   /** false: no left pane, for a screen that has the user's whole attention (answering an exam). The page fills the frame. On a phone the band shows the app's name only, without the menu button. */
   pane?: boolean;
   children: ReactNode;
@@ -466,6 +544,7 @@ export function Shell({
           entries={pane ? entries : []}
           homeHref={homeHref}
           account={account}
+          context={context}
         />
         {pane && (
           <Sidebar
@@ -476,6 +555,7 @@ export function Shell({
             collapsed={collapsed}
             onToggle={toggle}
             account={account}
+            context={context}
           />
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
