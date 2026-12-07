@@ -41,9 +41,10 @@ export function Disclosure({
       className={`relative rounded-sx-control bg-sx-surface ${highlighted ? "border-2 border-sx-accent" : "border border-sx-line"}`}
     >
       {/* `after` keeps 8px from the border above and below: what is taller than the button (tags on several
-          lines) does not touch it, and what is lower stays in the middle of the button's height. */}
-      <div className="flex items-center gap-3 pr-4 [&>*+*]:my-2">
-        <H className="min-w-0 flex-1 text-sx-base font-medium">
+          lines) does not touch it, and what is lower stays in the middle of the button's height. Where the title
+          and `after` do not fit on one line (a phone), `after` goes under the title, on the right. */}
+      <div className="flex flex-wrap items-center gap-x-3 pr-4 [&>*+*]:my-2 [&>*+*]:ml-auto">
+        <H className="min-w-[10rem] flex-1 text-sx-base font-medium">
           <button
             type="button"
             aria-expanded={open}
