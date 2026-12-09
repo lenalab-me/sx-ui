@@ -20,7 +20,9 @@ import { Kbd } from "./Kbd";
  * revealed is part of this; the screen does not repeat the verdict in a Notice. A choice's `shortcut` (the key
  * that chooses it, "1") is shown at the end of the row until the choices are revealed; the screen listens for it.
  * On an ExamStage the choices are drawn as a test centre's: a small round (or square) mark, the letter and the
- * words, with no box and no key; the result is said the same way.
+ * words, with no box and no key. Once revealed there, a right choice's mark becomes a green box with a check and a
+ * chosen wrong one's a red cross (✅ and ❌), the rows keep their colours, and the verdict's words under a choice
+ * are left to a screen reader alone.
  */
 export function ChoiceList({
   name,
@@ -114,6 +116,37 @@ export function ChoiceList({
           </>
         );
         if (plain) {
+          // Once revealed, a right choice's mark is a green box with a check (whether chosen or not) and a chosen wrong
+          // one's a red cross, as ✅ and ❌; the others keep their round (or square) mark. The verdict's words are
+          // not drawn under the choice, as the test centre's screen has none, but a screen reader still hears them.
+          const right = state === "correct" || state === "missed";
+          const mark = right ? (
+            <span
+              aria-hidden="true"
+              className="mt-1 flex size-4 shrink-0 items-center justify-center rounded-sx-check bg-sx-ok-ink text-sx-on-solid [&_svg]:stroke-3"
+            >
+              <Icon name="check" size={12} />
+            </span>
+          ) : state === "wrong" ? (
+            <span
+              aria-hidden="true"
+              className="mt-1 flex size-4 shrink-0 items-center justify-center text-sx-error-ink [&_svg]:stroke-3"
+            >
+              <Icon name="x" size={16} />
+            </span>
+          ) : (
+            <span
+              aria-hidden="true"
+              className={`mt-1 flex size-4 shrink-0 items-center justify-center border border-sx-control bg-sx-surface text-sx-strong ${multiple ? "rounded-sx-check" : "rounded-full"}`}
+            >
+              {chosen &&
+                (multiple ? (
+                  <Icon name="check" size={12} />
+                ) : (
+                  <span className="size-2 rounded-full bg-sx-strong" />
+                ))}
+            </span>
+          );
           return (
             <label
               key={c.id}
@@ -143,17 +176,7 @@ export function ChoiceList({
                 onChange={() => toggle(c.id)}
                 aria-keyshortcuts={revealed ? undefined : c.shortcut}
               />
-              <span
-                aria-hidden="true"
-                className={`mt-1 flex size-4 shrink-0 items-center justify-center border border-sx-control bg-sx-surface text-sx-strong ${multiple ? "rounded-sx-check" : "rounded-full"}`}
-              >
-                {chosen &&
-                  (multiple ? (
-                    <Icon name="check" size={12} />
-                  ) : (
-                    <span className="size-2 rounded-full bg-sx-strong" />
-                  ))}
-              </span>
+              {mark}
               <span aria-hidden="true" className="w-5 shrink-0 font-semibold">
                 {`${c.id}.`}
               </span>
@@ -162,7 +185,9 @@ export function ChoiceList({
                     so the id spoken before them stands beside it, out of the flow as sr-only is. */}
                 <span className="sr-only">{c.id}：</span>
                 <span data-sx-mark-area={`choice:${c.id}`}>{c.label}</span>
-                {verdict}
+                {revealed && (right || state === "wrong") && (
+                  <span className="sr-only">{verdict}</span>
+                )}
               </span>
             </label>
           );

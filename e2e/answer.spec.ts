@@ -96,4 +96,25 @@ test.describe("解答の欄の部品", () => {
       page.getByText("不正解です。4 手順中 2 手順が正解です"),
     ).toHaveCount(1);
   });
+
+  test("試験会場の画面の解答後は、行の下に判定の文を描かず、読み上げには残す", async ({
+    page,
+  }) => {
+    await page.goto("/gallery/?shell=stage&revealed");
+    const single = page.getByRole("group", { name: "解答", exact: true });
+    const wrong = single.getByText("不正解（あなたの解答）", { exact: true });
+    await expect(wrong).toHaveCount(1);
+    // Hidden as sr-only is: in a 1px box with its overflow clipped.
+    expect(
+      await wrong.evaluate((el) => {
+        const box = el.closest(".sr-only");
+        return box ? getComputedStyle(box).position : null;
+      }),
+    ).toBe("absolute");
+    const multiple = page.getByRole("group", { name: "複数選ぶ解答" });
+    await expect(multiple.getByText("正解（選んでいません）")).toHaveCount(1);
+    await expect(
+      multiple.getByText("正解（あなたの解答）", { exact: true }),
+    ).toHaveCount(1);
+  });
 });

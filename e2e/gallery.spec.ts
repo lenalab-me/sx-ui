@@ -61,6 +61,11 @@ const states = [
     path: "/gallery/?shell=stage&ratio=16:9",
     title: "試験会場の画面（16:9）",
   },
+  {
+    id: "gallery-shell-stage-revealed",
+    path: "/gallery/?shell=stage&revealed",
+    title: "試験会場の画面の解答後",
+  },
 ];
 
 for (const state of states) {
