@@ -41,12 +41,17 @@ const pathsOf = (values: (number | null)[], y: (value: number) => number) => {
  * or number inside the chart: the words (`valueText`) carry the values, and the series' meaning goes in
  * a Legend beside the charts (the same tones). The chart is one image for screen readers, read as the
  * label, the value and each series' last value.
+ *
+ * `min` fixes the bottom instead, for charts set side by side that are to be compared by height: give
+ * each the same `min` and `max` (a value below `min` still lowers that chart's bottom; a value above
+ * `max` is drawn at the top).
  */
 export function TrendLine({
   label,
   valueText,
   series,
   max = 100,
+  min,
   target,
 }: {
   label: string;
@@ -54,6 +59,8 @@ export function TrendLine({
   valueText: string;
   series: TrendSeries[];
   max?: number;
+  /** The bottom shared by charts that are compared (by default, a round ten below the least value drawn). */
+  min?: number;
   target?: number;
 }) {
   const points = Math.max(1, ...series.map((s) => s.values.length));
@@ -61,10 +68,11 @@ export function TrendLine({
     ...series.flatMap((s) => s.values.filter((v): v is number => v !== null)),
     ...(target === undefined ? [] : [target]),
   ];
-  const least =
+  const lowest =
     drawn.length === 0
       ? 0
       : Math.max(0, Math.floor(Math.min(...drawn) / 10) * 10 - 10);
+  const least = min === undefined ? lowest : Math.min(min, lowest);
   const span = Math.max(1, max - least);
   const y = (value: number) =>
     100 - Math.max(0, Math.min(100, ((value - least) / span) * 100));

@@ -2315,7 +2315,7 @@ function Gallery() {
         <Section
           title="推移"
           parts={["TrendLine"]}
-          use="値が日を追ってどう動いたか（累積の正答率など）を、小さな線で見せます。Meter と同じく、名前は左、今の値は右に文字で書き、線は文字に添えるだけです。線（「series」）はいくつでも重ねられ、まだ値の無い日は「null」で線が切れます。「target」は合格の目安のような値に破線を横に引きます。線の意味は Legend（同じ「accent」「ink」「muted」）で添えます。分野ごとに並べるときは、画面の格子に入れます。範囲の木のように行に段がある表は、RowHead の「level」で字下げし、「expanded」「onToggle」で下の行を開け閉めします（閉じた行の下は画面が描きません）。"
+          use="値が日を追ってどう動いたか（累積の正答率など）を、小さな線で見せます。Meter と同じく、名前は左、今の値は右に文字で書き、線は文字に添えるだけです。線（「series」）はいくつでも重ねられ、まだ値の無い日は「null」で線が切れます。「target」は合格の目安のような値に破線を横に引きます。並べて高さを比べるときは、全部に同じ「min」（下端）と「max」（上端）を渡します。線の意味は Legend（同じ「accent」「ink」「muted」）で添えます。分野ごとに並べるときは、画面の格子に入れます。範囲の木のように行に段がある表は、RowHead の「level」で字下げし、「expanded」「onToggle」で下の行を開け閉めします（閉じた行の下は画面が描きません）。"
           narrow="狭い画面でも線は枠の幅いっぱいに伸び、高さは変わりません。木の表は、ほかの表と同じく行ごとの塊になり、字下げはそのまま残ります。"
         >
           <div className="grid grid-cols-2 gap-x-8 gap-y-5 max-md:grid-cols-1">
@@ -2323,6 +2323,8 @@ function Gallery() {
               label="D1 Architecture"
               valueText="74%・二周目 80%"
               target={70}
+              min={50}
+              max={90}
               series={[
                 {
                   label: "一周目",
@@ -2340,6 +2342,8 @@ function Gallery() {
               label="D2 Operations"
               valueText="まだ数えるほど解いていません"
               target={70}
+              min={50}
+              max={90}
               series={[
                 {
                   label: "一周目",
