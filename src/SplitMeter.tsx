@@ -1,9 +1,12 @@
-export type SplitTone = "accent" | "muted";
+// `ink` is a darker purple, for a second series beside `accent` (a TrendLine's second line) that must
+// show on a light background as well as the first.
+export type SplitTone = "accent" | "muted" | "ink";
 
-// One fill per tone, shared by the bar and its legend so the two always match.
+// One fill per tone, shared by the bar and its legend (and TrendLine's strokes) so they always match.
 const fill: Record<SplitTone, string> = {
   accent: "bg-sx-accent",
   muted: "bg-sx-accent-muted",
+  ink: "bg-sx-accent-ink",
 };
 
 export type SplitSegment = { value: number; tone: SplitTone };

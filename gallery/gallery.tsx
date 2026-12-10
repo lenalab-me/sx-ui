@@ -43,6 +43,7 @@ import {
   MatchList,
   Menu,
   Meter,
+  TrendLine,
   Modal,
   Prose,
   Notice,
@@ -367,6 +368,91 @@ function StageGallery() {
         )}
       </ExamStage>
     </Shell>
+  );
+}
+
+// Made-up parts of an outline, for the tree of a table (RowHead's level).
+const OUTLINE_SAMPLE = [
+  {
+    id: "D1",
+    title: "D1 Architecture",
+    count: 40,
+    rate: 74,
+    parts: [
+      {
+        id: "1.1",
+        title: "1.1 Design principles",
+        count: 24,
+        rate: 81,
+        points: [
+          { id: "1.1.1", title: "1.1.1 Least privilege", count: 14, rate: 86 },
+          { id: "1.1.2", title: "1.1.2 Defense in depth", count: 10, rate: 62 },
+        ],
+      },
+      { id: "1.2", title: "1.2 Models", count: 16, rate: 58, points: [] },
+    ],
+  },
+  { id: "D2", title: "D2 Operations", count: 12, rate: null, parts: [] },
+];
+
+function TreeTableSample() {
+  const [open, setOpen] = useState<string[]>(["D1", "1.1"]);
+  const toggle = (id: string) =>
+    setOpen((ids) =>
+      ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id],
+    );
+  const row = (
+    level: 1 | 2 | 3,
+    item: { id: string; title: string; count: number; rate: number | null },
+    opens: boolean,
+  ) => (
+    <Tr key={item.id}>
+      <RowHead
+        level={level}
+        expanded={open.includes(item.id)}
+        onToggle={opens ? () => toggle(item.id) : undefined}
+      >
+        {item.title}
+      </RowHead>
+      <Td numeric label="問題数">
+        {item.count}
+      </Td>
+      <Td>
+        <Meter
+          label={item.rate === null ? "記録なし" : `${item.rate}%`}
+          value={item.rate}
+          valueText={item.rate === null ? "—" : `${item.rate}%`}
+          target={70}
+        />
+      </Td>
+    </Tr>
+  );
+  return (
+    <Table caption="範囲ごとの正答率" stack fit>
+      <colgroup>
+        <col />
+        <col />
+        <col className="w-64" />
+      </colgroup>
+      <THead>
+        <Th>ドメイン・小項目・点</Th>
+        <Th numeric>問題数</Th>
+        <Th>正答率</Th>
+      </THead>
+      <tbody>
+        {OUTLINE_SAMPLE.flatMap((domain) => [
+          row(1, domain, domain.parts.length > 0),
+          ...(open.includes(domain.id)
+            ? domain.parts.flatMap((part) => [
+                row(2, part, part.points.length > 0),
+                ...(open.includes(part.id)
+                  ? part.points.map((point) => row(3, point, false))
+                  : []),
+              ])
+            : []),
+        ])}
+      </tbody>
+    </Table>
   );
 }
 
@@ -2214,7 +2300,62 @@ function Gallery() {
                 tone="ok"
               />
             </li>
+            <li>
+              <Meter
+                label="D6_Network（破線は合格の目安 70%）"
+                value={64}
+                valueText="64%（16 / 25問）"
+                tone="warn"
+                target={70}
+              />
+            </li>
           </ul>
+        </Section>
+
+        <Section
+          title="推移"
+          parts={["TrendLine"]}
+          use="値が日を追ってどう動いたか（累積の正答率など）を、小さな線で見せます。Meter と同じく、名前は左、今の値は右に文字で書き、線は文字に添えるだけです。線（「series」）はいくつでも重ねられ、まだ値の無い日は「null」で線が切れます。「target」は合格の目安のような値に破線を横に引きます。線の意味は Legend（同じ「accent」「ink」「muted」）で添えます。分野ごとに並べるときは、画面の格子に入れます。範囲の木のように行に段がある表は、RowHead の「level」で字下げし、「expanded」「onToggle」で下の行を開け閉めします（閉じた行の下は画面が描きません）。"
+          narrow="狭い画面でも線は枠の幅いっぱいに伸び、高さは変わりません。木の表は、ほかの表と同じく行ごとの塊になり、字下げはそのまま残ります。"
+        >
+          <div className="grid grid-cols-2 gap-x-8 gap-y-5 max-md:grid-cols-1">
+            <TrendLine
+              label="D1 Architecture"
+              valueText="74%・二周目 80%"
+              target={70}
+              series={[
+                {
+                  label: "一周目",
+                  tone: "accent",
+                  values: [null, null, 60, 64, 70, 72, 74],
+                },
+                {
+                  label: "二周目",
+                  tone: "ink",
+                  values: [null, null, null, null, null, 78, 80],
+                },
+              ]}
+            />
+            <TrendLine
+              label="D2 Operations"
+              valueText="まだ数えるほど解いていません"
+              target={70}
+              series={[
+                {
+                  label: "一周目",
+                  tone: "accent",
+                  values: [null, null, null, null, null, null, 55],
+                },
+              ]}
+            />
+          </div>
+          <Legend
+            items={[
+              { label: "一周目", tone: "accent" },
+              { label: "二周目", tone: "ink" },
+            ]}
+          />
+          <TreeTableSample />
         </Section>
 
         <Section

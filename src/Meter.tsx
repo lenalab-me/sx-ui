@@ -12,6 +12,8 @@ const fill: Record<MeterTone, string> = {
  * at the right, the bar under them. `value` null means there is nothing to measure yet (no answer
  * yet): the bar stays empty and `valueText` says why. The value is always written out, so the color
  * (`tone`) only adds to the words. The width is the one inline style (it is the value itself).
+ * `target` marks a value on the bar with a dashed line across it (a pass mark, for example 70 of 100):
+ * the screen says in words what the line is.
  */
 export function Meter({
   label,
@@ -19,6 +21,7 @@ export function Meter({
   max = 100,
   valueText,
   tone = "accent",
+  target,
 }: {
   label: string;
   value: number | null;
@@ -26,11 +29,20 @@ export function Meter({
   /** The value in words (for example "18 / 240問"). Without it, the percentage. Required when value is null. */
   valueText?: string;
   tone?: MeterTone;
+  target?: number;
 }) {
-  const pct =
-    value === null || max <= 0
-      ? 0
-      : Math.max(0, Math.min(100, (value / max) * 100));
+  const share = (v: number) =>
+    max <= 0 ? 0 : Math.max(0, Math.min(100, (v / max) * 100));
+  const pct = value === null ? 0 : share(value);
+  // Above and below the bar by 3px, so that it shows over the fill and over the empty part alike.
+  const mark = target !== undefined && (
+    <div
+      aria-hidden="true"
+      data-target
+      className="absolute -inset-y-[3px] w-0 border-l-2 border-dashed border-sx-strong"
+      style={{ left: `calc(${share(target)}% - 1px)` }}
+    />
+  );
   const text = valueText ?? `${Math.round(pct)}%`;
   return (
     <div className="flex flex-col gap-1.5">
@@ -40,24 +52,27 @@ export function Meter({
           {text}
         </span>
       </div>
-      {value === null ? (
-        <div aria-hidden="true" className="h-2 rounded-full bg-sx-fill" />
-      ) : (
-        <div
-          role="meter"
-          aria-label={label}
-          aria-valuemin={0}
-          aria-valuemax={max}
-          aria-valuenow={value}
-          aria-valuetext={text}
-          className="h-2 overflow-hidden rounded-full bg-sx-fill"
-        >
+      <div className="relative">
+        {value === null ? (
+          <div aria-hidden="true" className="h-2 rounded-full bg-sx-fill" />
+        ) : (
           <div
-            className={`h-full rounded-full ${fill[tone]}`}
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-      )}
+            role="meter"
+            aria-label={label}
+            aria-valuemin={0}
+            aria-valuemax={max}
+            aria-valuenow={value}
+            aria-valuetext={text}
+            className="h-2 overflow-hidden rounded-full bg-sx-fill"
+          >
+            <div
+              className={`h-full rounded-full ${fill[tone]}`}
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+        )}
+        {mark}
+      </div>
     </div>
   );
 }

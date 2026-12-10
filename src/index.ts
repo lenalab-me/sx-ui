@@ -72,6 +72,7 @@ export {
 export { MatchList, OptionIndex, OrderList } from "./MatchList";
 export { Menu, type MenuItem } from "./Menu";
 export { Meter, type MeterTone } from "./Meter";
+export { TrendLine, type TrendSeries, type TrendTone } from "./TrendLine";
 export {
   Legend,
   SplitMeter,

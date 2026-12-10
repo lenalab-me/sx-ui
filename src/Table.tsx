@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import {
   createContext,
   useContext,
@@ -9,6 +10,7 @@ import {
   type TdHTMLAttributes,
   type ThHTMLAttributes,
 } from "react";
+import { focusRing } from "./focus";
 
 // Whether the table stacks its rows below md (Table's `stack`), for the parts inside it.
 const Stack = createContext(false);
@@ -310,24 +312,74 @@ export function Tr({
   );
 }
 
-/** A row header (th scope=row). */
+// How far a row of a tree is set in from the left, by its level (RowHead's `level`).
+const treeIndent = { 1: "", 2: "pl-6", 3: "pl-12" } as const;
+
+/**
+ * A row header (th scope=row).
+ * `level` makes the rows a tree (a domain, its parts, their points): the header is set in by its level, and
+ * `expanded` with `onToggle` puts a button before it that opens and closes the rows under it (aria-expanded;
+ * the screen leaves out the rows of a closed one). A header of a tree with no rows under it keeps the
+ * button's room, so the names of one level line up.
+ */
 export function RowHead({
   children,
   align,
   numeric,
   nowrap,
   truncate,
+  level,
+  expanded,
+  onToggle,
   ...rest
-}: CellProps<ThHTMLAttributes<HTMLTableCellElement>>) {
+}: CellProps<ThHTMLAttributes<HTMLTableCellElement>> & {
+  level?: 1 | 2 | 3;
+  expanded?: boolean;
+  onToggle?: () => void;
+}) {
   const stack = useContext(Stack);
+  const look = `px-3 text-left font-medium first:pl-7 ${cellLook({ align, numeric, nowrap, truncate })} ${stack ? "max-md:px-0 max-md:first:pl-0" : ""}`;
+  if (level === undefined) {
+    return (
+      <th
+        scope="row"
+        role={stack ? "rowheader" : undefined}
+        className={look}
+        {...rest}
+      >
+        {children}
+      </th>
+    );
+  }
   return (
     <th
       scope="row"
       role={stack ? "rowheader" : undefined}
-      className={`px-3 text-left font-medium first:pl-7 ${cellLook({ align, numeric, nowrap, truncate })} ${stack ? "max-md:px-0 max-md:first:pl-0" : ""}`}
+      className={`${look} ${level === 1 ? "" : "font-normal"}`}
       {...rest}
     >
-      {children}
+      <div className={`flex items-center gap-1 ${treeIndent[level]}`}>
+        {onToggle ? (
+          <button
+            type="button"
+            aria-expanded={expanded ?? false}
+            onClick={onToggle}
+            className={`flex min-w-0 items-center gap-1 rounded-sx-control py-1 pr-2 text-left hover:bg-sx-subtle ${focusRing}`}
+          >
+            <ChevronRight
+              size={18}
+              aria-hidden="true"
+              className={`shrink-0 text-sx-muted transition-transform ${expanded ? "rotate-90" : ""}`}
+            />
+            <span className="min-w-0">{children}</span>
+          </button>
+        ) : (
+          <>
+            <span aria-hidden="true" className="w-[18px] shrink-0" />
+            <span className="min-w-0">{children}</span>
+          </>
+        )}
+      </div>
     </th>
   );
 }
