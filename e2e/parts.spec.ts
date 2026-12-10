@@ -243,6 +243,91 @@ test.describe("部品の振る舞い", () => {
     ).toBeChecked();
   });
 
+  test("試験会場の画面で、文字を選ばずに道具を押すと押されたままになり、ドラッグを離すたびにその印が付く。もう片方・Esc で抜ける", async ({
+    page,
+  }) => {
+    await page.goto("/gallery/?shell=stage");
+    const marked = (name: string) =>
+      page.evaluate((n) => CSS.highlights.get(n)?.size ?? 0, name);
+    const collapsed = () =>
+      page.evaluate(() => window.getSelection()?.isCollapsed);
+    const drag = async (text: string) => {
+      const box = (await page.getByText(text).boundingBox())!;
+      await page.mouse.move(box.x + 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, {
+        steps: 8,
+      });
+      await page.mouse.up();
+    };
+    const tools = page.getByRole("group", { name: "問題文の印" });
+    const highlight = tools.getByRole("button", { name: "ハイライト" });
+    const strike = tools.getByRole("button", { name: "取り消し線" });
+    const changes = () =>
+      page.evaluate(() => (window as { sxMarks?: unknown[] }).sxMarks ?? []);
+
+    await expect(highlight).toHaveAttribute("aria-pressed", "false");
+    await highlight.click();
+    await expect(highlight).toHaveAttribute("aria-pressed", "true");
+    await drag("トランクポート");
+    await expect.poll(() => marked("sx-highlight")).toBe(1);
+    expect(await collapsed()).toBe(true);
+    // Dragging over a choice's words marks them and does not choose it.
+    await expect(
+      page.getByRole("radio", { name: /トランクポート/ }),
+    ).not.toBeChecked();
+    expect(await changes()).toEqual([
+      {
+        kind: "highlight",
+        on: true,
+        pieces: [
+          { area: "choice:B", start: 0, end: 7, text: "トランクポート" },
+        ],
+        marks: [
+          {
+            kind: "highlight",
+            area: "choice:B",
+            start: 0,
+            end: 7,
+            text: "トランクポート",
+          },
+        ],
+      },
+    ]);
+    // The same words again take the mark off, as a press does.
+    await drag("トランクポート");
+    await expect.poll(() => marked("sx-highlight")).toBe(0);
+    await expect(highlight).toHaveAttribute("aria-pressed", "true");
+
+    // The other tool takes over.
+    await strike.click();
+    await expect(highlight).toHaveAttribute("aria-pressed", "false");
+    await expect(strike).toHaveAttribute("aria-pressed", "true");
+    await drag("トランクポート");
+    await expect.poll(() => marked("sx-strike")).toBe(1);
+
+    // Esc leaves it: a drag then only selects, and a press marks the selection as before without arming.
+    await page.keyboard.press("Escape");
+    await expect(strike).toHaveAttribute("aria-pressed", "false");
+    await drag("ミラーポート");
+    await page.waitForTimeout(100);
+    expect(await marked("sx-highlight")).toBe(0);
+    expect(await collapsed()).toBe(false);
+    await highlight.click();
+    expect(await marked("sx-highlight")).toBe(1);
+    await expect(highlight).toHaveAttribute("aria-pressed", "false");
+
+    // Pressed again, it leaves too; a plain click on a choice still chooses it while armed.
+    await strike.click();
+    await page.getByText("トランクポート").click();
+    await expect(
+      page.getByRole("radio", { name: /トランクポート/ }),
+    ).toBeChecked();
+    expect(await marked("sx-strike")).toBe(1);
+    await strike.click();
+    await expect(strike).toHaveAttribute("aria-pressed", "false");
+  });
+
   test("試験会場の画面の印は、押すたびに onMarks へ、付けた・外した所（区域の名前と文字の位置）とそのあとの印の全部を渡す", async ({
     page,
   }) => {

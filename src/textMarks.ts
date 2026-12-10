@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from "react";
 
 /** The two marks a reader can put on the words of a question, as a test centre's screen offers them. */
 export type TextMarkKind = "highlight" | "strike";
@@ -147,6 +153,13 @@ function toggleRange(marked: Range[], range: Range): Range[] {
   return [...marked.filter((m) => !hits.includes(m)), joined];
 }
 
+// The words selected inside root, or null when none are.
+function selectedIn(root: HTMLElement): Range | null {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return null;
+  return clipToRoot(selection.getRangeAt(0), root);
+}
+
 /**
  * Marks on the words inside `root`: `mark(kind)` puts that mark on the words the reader has selected inside root
  * (or takes it off, when they are marked already) and clears the selection. The marks are drawn over the text, not
@@ -154,12 +167,22 @@ function toggleRange(marked: Range[], range: Range): Range[] {
  * and when the screen leaves. A browser without the CSS Custom Highlight API marks nothing (see canMarkText).
  * `onChange` hears each press that changed a mark, with where the marks are (TextMarkChange), so that a screen can
  * keep a record of them; the marks themselves stay here.
+ *
+ * `press(kind)` is a tool's button: with words selected inside root it marks them (as `mark`); with none it arms
+ * the tool (`armed`), or disarms it when it is armed already. While a tool is armed, each drag with a mouse or a pen
+ * that starts inside root marks the words it selected as it ends, so the reader marks by dragging alone. A finger's
+ * selection (a long press and the handles) has no end the page can hear, so on touch the words stay selected and
+ * the reader presses the button as before. The tool is disarmed by Esc and when `resetKey` changes.
  */
 export function useTextMarks(
   root: RefObject<HTMLElement | null>,
   resetKey: string | undefined,
   onChange?: (change: TextMarkChange) => void,
-): { mark: (kind: TextMarkKind) => void } {
+): {
+  mark: (kind: TextMarkKind) => void;
+  press: (kind: TextMarkKind) => void;
+  armed: TextMarkKind | null;
+} {
   const marks = useRef<Record<TextMarkKind, Range[]>>({
     highlight: [],
     strike: [],
@@ -182,16 +205,14 @@ export function useTextMarks(
   const mark = useCallback(
     (kind: TextMarkKind) => {
       const el = root.current;
-      const selection = window.getSelection();
-      if (!el || !selection || selection.rangeCount === 0 || !canMarkText())
-        return;
-      const range = clipToRoot(selection.getRangeAt(0), el);
+      if (!el || !canMarkText()) return;
+      const range = selectedIn(el);
       if (!range) return;
       const before = marks.current[kind].filter((m) => alive(m, el));
       const after = toggleRange(before, range);
       marks.current[kind] = after;
       CSS.highlights.set(NAME[kind], new Highlight(...after));
-      selection.removeAllRanges();
+      window.getSelection()?.removeAllRanges();
       const listen = heard.current;
       if (!listen) return;
       const added = after.filter((m) => !before.includes(m));
@@ -212,5 +233,63 @@ export function useTextMarks(
     [root],
   );
 
-  return { mark };
+  // The armed tool, with the question it was armed on: a new question (resetKey) leaves it disarmed.
+  const [armedOn, setArmedOn] = useState<{
+    kind: TextMarkKind;
+    key: string | undefined;
+  } | null>(null);
+  const armed = armedOn && armedOn.key === resetKey ? armedOn.kind : null;
+
+  const press = useCallback(
+    (kind: TextMarkKind) => {
+      const el = root.current;
+      if (el && selectedIn(el)) {
+        mark(kind);
+        return;
+      }
+      setArmedOn(armed === kind ? null : { kind, key: resetKey });
+    },
+    [root, mark, armed, resetKey],
+  );
+
+  useEffect(() => {
+    const el = root.current;
+    if (!armed || !el) return;
+    let dragging = false;
+    let later: number | undefined;
+    const down = (e: PointerEvent) => {
+      dragging =
+        e.pointerType !== "touch" &&
+        e.button === 0 &&
+        e.target instanceof Node &&
+        el.contains(e.target);
+    };
+    // Marked after the click that ends the drag: a choice's label reads the selection on that click to tell a drag
+    // over its words from choosing it (ChoiceList), and the selection is cleared once the words are marked.
+    const up = () => {
+      if (!dragging) return;
+      dragging = false;
+      window.clearTimeout(later);
+      later = window.setTimeout(() => mark(armed), 0);
+    };
+    const cancel = () => {
+      dragging = false;
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setArmedOn(null);
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("pointercancel", cancel, true);
+    document.addEventListener("keydown", key);
+    return () => {
+      window.clearTimeout(later);
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointerup", up, true);
+      document.removeEventListener("pointercancel", cancel, true);
+      document.removeEventListener("keydown", key);
+    };
+  }, [root, armed, mark]);
+
+  return { mark, press, armed };
 }

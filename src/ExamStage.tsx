@@ -45,24 +45,28 @@ const MARK_TOOLS: {
 ];
 
 // A tool on the strip. Pressing it must not take the reader's selection away, so the press does not move focus.
+// While it is armed (marking each drag) it stays pressed: the band's dark with a white line inside.
 function MarkTool({
   label,
   icon,
   swatch,
-  onMark,
+  armed,
+  onPress,
 }: {
   label: string;
   icon: "highlighter" | "strikethrough";
   swatch: boolean;
-  onMark: () => void;
+  armed: boolean;
+  onPress: () => void;
 }) {
   return (
     <button
       type="button"
+      aria-pressed={armed}
       onPointerDown={(e) => e.preventDefault()}
       onMouseDown={(e) => e.preventDefault()}
-      onClick={onMark}
-      className={`inline-flex h-7 items-center gap-1.5 rounded-sx-tile px-2 text-sx-meta text-sx-on-solid hover:bg-sx-stage-bar/40 ${focusRing}`}
+      onClick={onPress}
+      className={`inline-flex h-7 items-center gap-1.5 rounded-sx-tile px-2 text-sx-meta text-sx-on-solid hover:bg-sx-stage-bar/40 aria-pressed:bg-sx-stage-bar aria-pressed:inset-ring aria-pressed:inset-ring-sx-on-solid ${focusRing}`}
     >
       {swatch && (
         <span
@@ -87,7 +91,9 @@ function MarkTool({
  *
  * With `marks` (a key that changes with the question, such as its id) the strip becomes a band of tools (a group named 問題文の印) with ハイライト
  * and 取り消し線, as the test centre's: the reader selects words in main and presses one to mark them (pressing it
- * again on marked words takes the mark off). The marks are drawn over the text (useTextMarks) and go when `marks`
+ * again on marked words takes the mark off). Pressed with no words selected, a tool stays pressed (aria-pressed) and
+ * marks each drag of the mouse in main as it ends, until it is pressed again, the other one is pressed, Esc, or the
+ * question changes; a finger's selection still takes a press. The marks are drawn over the text (useTextMarks) and go when `marks`
  * changes; they are not saved here. `onMarks` hears each press that changed a mark (TextMarkChange: what was put on
  * or taken off, and every mark after it), so that a screen can keep a record of them: a mark is told by the named
  * area it is in (Prose's `markArea`, `choice:<id>` for a ChoiceList choice's words) and the characters in it. A
@@ -118,7 +124,7 @@ export function ExamStage({
   onMarks?: (change: TextMarkChange) => void;
 }) {
   const main = useRef<HTMLElement>(null);
-  const { mark } = useTextMarks(main, marks, onMarks);
+  const { press, armed } = useTextMarks(main, marks, onMarks);
   const [tools] = useState(canMarkText);
   return (
     <InExamStage.Provider value={true}>
@@ -157,7 +163,8 @@ export function ExamStage({
                   label={t.label}
                   icon={t.icon}
                   swatch={t.kind === "highlight"}
-                  onMark={() => mark(t.kind)}
+                  armed={armed === t.kind}
+                  onPress={() => press(t.kind)}
                 />
               ))}
             </div>
