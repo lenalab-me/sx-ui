@@ -22,8 +22,8 @@ import { Kbd } from "./Kbd";
  * On an ExamStage the choices are drawn as a test centre's: a small round (or square) mark, the letter and the
  * words, with no box and no key. Once revealed there, a right choice's mark becomes a green box with a check and a
  * chosen wrong one's a red cross (✅ and ❌), the rows keep their colours, and the verdict's words under a choice
- * are left to a screen reader alone. On an ExamStage with `strikeChoices`, each choice has a 消す button at its end
- * until revealed (useChoiceStrikes): pressed (aria-pressed) while all its words are struck through.
+ * are left to a screen reader alone. On an ExamStage with `strikeChoices`, each choice has a 消す button (an icon
+ * alone) before it until revealed (useChoiceStrikes): pressed (aria-pressed) while all its words are struck through.
  */
 export function ChoiceList({
   name,
@@ -195,19 +195,21 @@ export function ChoiceList({
           );
           if (!strikes || revealed) return row;
           const struck = strikes.struck.includes(c.id);
+          // The button goes before the row, near the words, and shows its icon alone (words beside every choice
+          // would be read as part of it); its name is spoken.
           return (
-            <div key={c.id} className="flex items-start gap-1">
-              {row}
+            <div key={c.id} className="flex items-start">
               <button
                 type="button"
                 aria-pressed={struck}
                 aria-label={`${c.id} を消す`}
+                title="消す"
                 onClick={() => strikes.toggle(c.id)}
-                className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-sx-tile px-2 text-sx-meta text-sx-muted hover:bg-sx-subtle aria-pressed:bg-sx-fill aria-pressed:text-sx-strong ${focusRing}`}
+                className={`mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-sx-tile text-sx-muted hover:bg-sx-subtle hover:text-sx-strong aria-pressed:bg-sx-fill aria-pressed:text-sx-strong ${focusRing}`}
               >
                 <Icon name="strikethrough" size={14} />
-                消す
               </button>
+              {row}
             </div>
           );
         }

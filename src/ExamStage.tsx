@@ -45,7 +45,7 @@ const ChoiceStrikesContext = createContext<ChoiceStrikes | null>(null);
 
 /**
  * The choices' strikes on an ExamStage with `strikeChoices` (null elsewhere, and where the browser cannot draw a
- * mark): ChoiceList puts a 消す button at the end of each choice with it, and a screen can bind a key to `toggle`.
+ * mark): ChoiceList puts a 消す button (an icon) before each choice with it, and a screen can bind a key to `toggle`.
  */
 export const useChoiceStrikes = (): ChoiceStrikes | null =>
   useContext(ChoiceStrikesContext);
@@ -116,7 +116,7 @@ function MarkTool({
  * area it is in (Prose's `markArea`, `choice:<id>` for a ChoiceList choice's words) and the characters in it. A
  * browser that cannot draw them gets the plain strip.
  *
- * With `strikeChoices` too, each choice of a ChoiceList has a 消す button at its end (not on the test centre's
+ * With `strikeChoices` too, each choice of a ChoiceList has a 消す button, an icon at its left (not on the test centre's
  * screen: a learner turns it on to strike choices out at a press). It puts the 取り消し線 on all the words of the
  * choice, or takes it off when they are all struck, as selecting them and pressing 取り消し線 would: the same mark,
  * the same `onMarks`, and it does not choose the choice nor take away the one chosen.

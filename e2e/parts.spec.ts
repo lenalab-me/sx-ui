@@ -332,7 +332,7 @@ test.describe("部品の振る舞い", () => {
     page,
   }) => {
     await page.goto("/gallery/?shell=stage");
-    // Off by default: no 消す.
+    // Off by default: no 消す. On, it stands before the choice's words.
     await expect(page.getByRole("button", { name: /を消す$/ })).toHaveCount(0);
 
     await page.goto("/gallery/?shell=stage&strikes");
@@ -342,6 +342,11 @@ test.describe("部品の振る舞い", () => {
       page.evaluate(() => (window as { sxMarks?: unknown[] }).sxMarks ?? []);
     const strikeB = page.getByRole("button", { name: "B を消す" });
     const chosen = page.getByRole("radio", { name: /アクセスポート/ });
+    // An icon alone, at the left of the choice's words.
+    await expect(strikeB).toHaveText("");
+    expect((await strikeB.boundingBox())!.x).toBeLessThan(
+      (await page.getByText("トランクポート").boundingBox())!.x,
+    );
 
     await page.getByText("アクセスポート").click();
     await expect(chosen).toBeChecked();
