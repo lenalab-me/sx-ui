@@ -342,11 +342,16 @@ test.describe("部品の振る舞い", () => {
       page.evaluate(() => (window as { sxMarks?: unknown[] }).sxMarks ?? []);
     const strikeB = page.getByRole("button", { name: "B を消す" });
     const chosen = page.getByRole("radio", { name: /アクセスポート/ });
-    // An icon alone, at the left of the choice's words.
+    // An icon alone, at the left of the choice's words, centred on their line.
     await expect(strikeB).toHaveText("");
-    expect((await strikeB.boundingBox())!.x).toBeLessThan(
-      (await page.getByText("トランクポート").boundingBox())!.x,
-    );
+    const button = (await strikeB.boundingBox())!;
+    const words = (await page
+      .getByText("トランクポート", { exact: true })
+      .boundingBox())!;
+    expect(button.x).toBeLessThan(words.x);
+    expect(
+      Math.abs(button.y + button.height / 2 - (words.y + words.height / 2)),
+    ).toBeLessThan(1);
 
     await page.getByText("アクセスポート").click();
     await expect(chosen).toBeChecked();

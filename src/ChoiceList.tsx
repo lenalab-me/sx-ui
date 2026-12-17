@@ -196,19 +196,22 @@ export function ChoiceList({
           if (!strikes || revealed) return row;
           const struck = strikes.struck.includes(c.id);
           // The button goes before the row, near the words, and shows its icon alone (words beside every choice
-          // would be read as part of it); its name is spoken.
+          // would be read as part of it); its name is spoken. It is centred on the first line of the words: a box
+          // a line high (h-lh) as far down as the row's own padding (py-1.5).
           return (
             <div key={c.id} className="flex items-start">
-              <button
-                type="button"
-                aria-pressed={struck}
-                aria-label={`${c.id} を消す`}
-                title="消す"
-                onClick={() => strikes.toggle(c.id)}
-                className={`mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-sx-tile text-sx-muted hover:bg-sx-subtle hover:text-sx-strong aria-pressed:bg-sx-fill aria-pressed:text-sx-strong ${focusRing}`}
-              >
-                <Icon name="strikethrough" size={14} />
-              </button>
+              <span className="mt-1.5 flex h-lh shrink-0 items-center">
+                <button
+                  type="button"
+                  aria-pressed={struck}
+                  aria-label={`${c.id} を消す`}
+                  title="消す"
+                  onClick={() => strikes.toggle(c.id)}
+                  className={`inline-flex size-7 shrink-0 items-center justify-center rounded-sx-tile text-sx-muted hover:bg-sx-subtle hover:text-sx-strong aria-pressed:bg-sx-fill aria-pressed:text-sx-strong ${focusRing}`}
+                >
+                  <Icon name="strikethrough" size={14} />
+                </button>
+              </span>
               {row}
             </div>
           );
