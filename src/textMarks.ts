@@ -160,6 +160,31 @@ function selectedIn(root: HTMLElement): Range | null {
   return clipToRoot(selection.getRangeAt(0), root);
 }
 
+// The named areas inside root that are not inside another one, each with all of its words.
+function areasIn(root: HTMLElement): { area: string; whole: Range }[] {
+  return [...root.querySelectorAll<HTMLElement>(`[${AREA}]`)].flatMap((el) => {
+    const area = el.getAttribute(AREA);
+    if (!area || el.parentElement?.closest(`[${AREA}]`)) return [];
+    const all = document.createRange();
+    all.selectNodeContents(el);
+    const whole = clipToRoot(all, el);
+    return whole ? [{ area, whole }] : [];
+  });
+}
+
+// The areas a mark of the kind runs over from their first word to their last.
+const coveredBy = (marked: Range[], root: HTMLElement): string[] =>
+  areasIn(root)
+    .filter(({ whole }) =>
+      marked.some((m) => startsBefore(m, whole) && endsAfter(m, whole)),
+    )
+    .map(({ area }) => area);
+
+const NOTHING_COVERED: Record<TextMarkKind, string[]> = {
+  highlight: [],
+  strike: [],
+};
+
 /**
  * Marks on the words inside `root`: `mark(kind)` puts that mark on the words the reader has selected inside root
  * (or takes it off, when they are marked already) and clears the selection. The marks are drawn over the text, not
@@ -173,6 +198,10 @@ function selectedIn(root: HTMLElement): Range | null {
  * that starts inside root marks the words it selected as it ends, so the reader marks by dragging alone. A finger's
  * selection (a long press and the handles) has no end the page can hear, so on touch the words stay selected and
  * the reader presses the button as before. The tool is disarmed by Esc and when `resetKey` changes.
+ *
+ * `markArea(kind, area)` puts the mark on all the words of the named area (or takes it off, when they are all
+ * marked already), as a selection of them and a press would, without touching the reader's selection. `covered`
+ * names, for each kind, the areas a mark runs over from their first word to their last.
  */
 export function useTextMarks(
   root: RefObject<HTMLElement | null>,
@@ -180,8 +209,10 @@ export function useTextMarks(
   onChange?: (change: TextMarkChange) => void,
 ): {
   mark: (kind: TextMarkKind) => void;
+  markArea: (kind: TextMarkKind, area: string) => void;
   press: (kind: TextMarkKind) => void;
   armed: TextMarkKind | null;
+  covered: Record<TextMarkKind, string[]>;
 } {
   const marks = useRef<Record<TextMarkKind, Range[]>>({
     highlight: [],
@@ -191,28 +222,38 @@ export function useTextMarks(
   useEffect(() => {
     heard.current = onChange;
   });
+  const [covered, setCovered] = useState(NOTHING_COVERED);
 
   useEffect(() => {
     if (resetKey === undefined || !canMarkText()) return;
     const clear = () => {
       marks.current = { highlight: [], strike: [] };
       for (const name of Object.values(NAME)) CSS.highlights.delete(name);
+      setCovered(NOTHING_COVERED);
     };
     clear();
     return clear;
   }, [resetKey]);
 
-  const mark = useCallback(
-    (kind: TextMarkKind) => {
+  // Marks (or unmarks) the words of range with the kind, and tells the screen.
+  const apply = useCallback(
+    (kind: TextMarkKind, range: Range) => {
       const el = root.current;
-      if (!el || !canMarkText()) return;
-      const range = selectedIn(el);
-      if (!range) return;
+      if (!el) return;
       const before = marks.current[kind].filter((m) => alive(m, el));
       const after = toggleRange(before, range);
       marks.current[kind] = after;
       CSS.highlights.set(NAME[kind], new Highlight(...after));
-      window.getSelection()?.removeAllRanges();
+      setCovered({
+        highlight: coveredBy(
+          marks.current.highlight.filter((m) => alive(m, el)),
+          el,
+        ),
+        strike: coveredBy(
+          marks.current.strike.filter((m) => alive(m, el)),
+          el,
+        ),
+      });
       const listen = heard.current;
       if (!listen) return;
       const added = after.filter((m) => !before.includes(m));
@@ -231,6 +272,28 @@ export function useTextMarks(
       });
     },
     [root],
+  );
+
+  const mark = useCallback(
+    (kind: TextMarkKind) => {
+      const el = root.current;
+      if (!el || !canMarkText()) return;
+      const range = selectedIn(el);
+      if (!range) return;
+      window.getSelection()?.removeAllRanges();
+      apply(kind, range);
+    },
+    [root, apply],
+  );
+
+  const markArea = useCallback(
+    (kind: TextMarkKind, area: string) => {
+      const el = root.current;
+      if (!el || !canMarkText()) return;
+      const found = areasIn(el).find((a) => a.area === area);
+      if (found) apply(kind, found.whole);
+    },
+    [root, apply],
   );
 
   // The armed tool, with the question it was armed on: a new question (resetKey) leaves it disarmed.
@@ -291,5 +354,5 @@ export function useTextMarks(
     };
   }, [root, armed, mark]);
 
-  return { mark, press, armed };
+  return { mark, markArea, press, armed, covered };
 }

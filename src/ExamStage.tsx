@@ -35,6 +35,23 @@ const InExamStage = createContext(false);
  */
 export const useInExamStage = (): boolean => useContext(InExamStage);
 
+/** The choices struck through as a whole on an ExamStage with `strikeChoices`, by their ids, and the press of one. */
+export type ChoiceStrikes = {
+  struck: string[];
+  toggle: (id: string) => void;
+};
+
+const ChoiceStrikesContext = createContext<ChoiceStrikes | null>(null);
+
+/**
+ * The choices' strikes on an ExamStage with `strikeChoices` (null elsewhere, and where the browser cannot draw a
+ * mark): ChoiceList puts a 消す button at the end of each choice with it, and a screen can bind a key to `toggle`.
+ */
+export const useChoiceStrikes = (): ChoiceStrikes | null =>
+  useContext(ChoiceStrikesContext);
+
+const CHOICE_AREA = "choice:";
+
 const MARK_TOOLS: {
   kind: TextMarkKind;
   label: string;
@@ -98,6 +115,11 @@ function MarkTool({
  * or taken off, and every mark after it), so that a screen can keep a record of them: a mark is told by the named
  * area it is in (Prose's `markArea`, `choice:<id>` for a ChoiceList choice's words) and the characters in it. A
  * browser that cannot draw them gets the plain strip.
+ *
+ * With `strikeChoices` too, each choice of a ChoiceList has a 消す button at its end (not on the test centre's
+ * screen: a learner turns it on to strike choices out at a press). It puts the 取り消し線 on all the words of the
+ * choice, or takes it off when they are all struck, as selecting them and pressing 取り消し線 would: the same mark,
+ * the same `onMarks`, and it does not choose the choice nor take away the one chosen.
  */
 export function ExamStage({
   ratio,
@@ -110,6 +132,7 @@ export function ExamStage({
   footer,
   marks,
   onMarks,
+  strikeChoices = false,
 }: {
   ratio: ExamStageRatio;
   title: ReactNode;
@@ -122,80 +145,98 @@ export function ExamStage({
   footer?: ReactNode;
   marks?: string;
   onMarks?: (change: TextMarkChange) => void;
+  strikeChoices?: boolean;
 }) {
   const main = useRef<HTMLElement>(null);
-  const { press, armed } = useTextMarks(main, marks, onMarks);
+  const { press, armed, markArea, covered } = useTextMarks(
+    main,
+    marks,
+    onMarks,
+  );
   const [tools] = useState(canMarkText);
+  const strikes: ChoiceStrikes | null =
+    marks !== undefined && tools && strikeChoices
+      ? {
+          struck: covered.strike.flatMap((area) =>
+            area.startsWith(CHOICE_AREA)
+              ? [area.slice(CHOICE_AREA.length)]
+              : [],
+          ),
+          toggle: (id) => markArea("strike", `${CHOICE_AREA}${id}`),
+        }
+      : null;
   return (
     <InExamStage.Provider value={true}>
-      {/* The page's own greys are kept here so the footer's buttons can take them back (see the footer).
+      <ChoiceStrikesContext.Provider value={strikes}>
+        {/* The page's own greys are kept here so the footer's buttons can take them back (see the footer).
           data-exam-stage: the Shell drops its frame (the margin, the line and the round corners) around a stage,
           so the monitor is square to the window's edges as the test centre's is. */}
-      <div
-        data-exam-stage
-        className="flex min-h-0 flex-1 justify-center bg-sx-stage-backdrop [--sx-page-muted:var(--color-sx-muted)] [--sx-page-body:var(--color-sx-body)]"
-      >
         <div
-          className={`flex h-full min-h-0 max-w-full flex-col overflow-hidden bg-sx-surface ${WIDTH[ratio]}`}
-          data-ratio={ratio}
+          data-exam-stage
+          className="flex min-h-0 flex-1 justify-center bg-sx-stage-backdrop [--sx-page-muted:var(--color-sx-muted)] [--sx-page-body:var(--color-sx-body)]"
         >
-          <header className="flex min-h-11 shrink-0 items-center gap-4 bg-sx-stage-bar px-3 py-1 text-sx-meta text-sx-on-solid">
-            <h1 className="min-w-0 truncate font-medium">{title}</h1>
-            <div className="ml-auto flex items-center gap-3 tabular-nums">
-              {meta}
-              {/* The menu's button is sx-muted: the band's light grey here. Its list (sx-strong on white) is not. */}
-              {menu && (
-                <div className="flex [--color-sx-muted:var(--color-sx-stage-muted)]">
-                  {menu}
-                </div>
-              )}
-            </div>
-          </header>
-          {marks !== undefined && tools ? (
-            <div
-              role="group"
-              aria-label="問題文の印"
-              className="relative z-10 flex shrink-0 items-center gap-1 bg-sx-stage-strip px-2 py-0.5"
-            >
-              {MARK_TOOLS.map((t) => (
-                <MarkTool
-                  key={t.kind}
-                  label={t.label}
-                  icon={t.icon}
-                  swatch={t.kind === "highlight"}
-                  armed={armed === t.kind}
-                  onPress={() => press(t.kind)}
-                />
-              ))}
-            </div>
-          ) : (
-            <div
-              className="h-2 shrink-0 bg-sx-stage-strip"
-              aria-hidden="true"
-            />
-          )}
-          <main
-            ref={main}
-            id="main"
-            tabIndex={-1}
-            className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 outline-none"
+          <div
+            className={`flex h-full min-h-0 max-w-full flex-col overflow-hidden bg-sx-surface ${WIDTH[ratio]}`}
+            data-ratio={ratio}
           >
-            <StatusLine text={status} />
-            {heading && (
-              <h2 className="text-sx-lead font-semibold">{heading}</h2>
+            <header className="flex min-h-11 shrink-0 items-center gap-4 bg-sx-stage-bar px-3 py-1 text-sx-meta text-sx-on-solid">
+              <h1 className="min-w-0 truncate font-medium">{title}</h1>
+              <div className="ml-auto flex items-center gap-3 tabular-nums">
+                {meta}
+                {/* The menu's button is sx-muted: the band's light grey here. Its list (sx-strong on white) is not. */}
+                {menu && (
+                  <div className="flex [--color-sx-muted:var(--color-sx-stage-muted)]">
+                    {menu}
+                  </div>
+                )}
+              </div>
+            </header>
+            {marks !== undefined && tools ? (
+              <div
+                role="group"
+                aria-label="問題文の印"
+                className="relative z-10 flex shrink-0 items-center gap-1 bg-sx-stage-strip px-2 py-0.5"
+              >
+                {MARK_TOOLS.map((t) => (
+                  <MarkTool
+                    key={t.kind}
+                    label={t.label}
+                    icon={t.icon}
+                    swatch={t.kind === "highlight"}
+                    armed={armed === t.kind}
+                    onPress={() => press(t.kind)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div
+                className="h-2 shrink-0 bg-sx-stage-strip"
+                aria-hidden="true"
+              />
             )}
-            {children}
-          </main>
-          {footer && (
-            // A hint beside the buttons (SupportText) reads in the band's light grey, not the page's dark one.
-            // A button keeps the page's greys: it draws its own light face, and a disabled one's words are
-            // sx-muted on it, which the band's light grey would wash out.
-            <footer className="flex shrink-0 items-center justify-end gap-3 bg-sx-stage-bar px-3 py-2 [--color-sx-muted:var(--color-sx-stage-muted)] [--color-sx-body:var(--color-sx-stage-muted)] [&_button]:[--color-sx-muted:var(--sx-page-muted)] [&_button]:[--color-sx-body:var(--sx-page-body)]">
-              {footer}
-            </footer>
-          )}
+            <main
+              ref={main}
+              id="main"
+              tabIndex={-1}
+              className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 outline-none"
+            >
+              <StatusLine text={status} />
+              {heading && (
+                <h2 className="text-sx-lead font-semibold">{heading}</h2>
+              )}
+              {children}
+            </main>
+            {footer && (
+              // A hint beside the buttons (SupportText) reads in the band's light grey, not the page's dark one.
+              // A button keeps the page's greys: it draws its own light face, and a disabled one's words are
+              // sx-muted on it, which the band's light grey would wash out.
+              <footer className="flex shrink-0 items-center justify-end gap-3 bg-sx-stage-bar px-3 py-2 [--color-sx-muted:var(--color-sx-stage-muted)] [--color-sx-body:var(--color-sx-stage-muted)] [&_button]:[--color-sx-muted:var(--sx-page-muted)] [&_button]:[--color-sx-body:var(--sx-page-body)]">
+                {footer}
+              </footer>
+            )}
+          </div>
         </div>
-      </div>
+      </ChoiceStrikesContext.Provider>
     </InExamStage.Provider>
   );
 }

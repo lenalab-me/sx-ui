@@ -24,7 +24,13 @@ export {
 } from "./Diagram";
 export { Disclosure } from "./Disclosure";
 export { EmptyState } from "./EmptyState";
-export { ExamStage, useInExamStage, type ExamStageRatio } from "./ExamStage";
+export {
+  ExamStage,
+  useChoiceStrikes,
+  useInExamStage,
+  type ChoiceStrikes,
+  type ExamStageRatio,
+} from "./ExamStage";
 export type {
   TextMark,
   TextMarkChange,

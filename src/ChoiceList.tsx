@@ -6,8 +6,8 @@ import {
   ChoiceMark,
   type ChoiceMarkState,
 } from "./Answer";
-import { useInExamStage } from "./ExamStage";
-import { focusRingWithin } from "./focus";
+import { useChoiceStrikes, useInExamStage } from "./ExamStage";
+import { focusRing, focusRingWithin } from "./focus";
 import { Icon } from "./icons";
 import { Kbd } from "./Kbd";
 
@@ -22,7 +22,8 @@ import { Kbd } from "./Kbd";
  * On an ExamStage the choices are drawn as a test centre's: a small round (or square) mark, the letter and the
  * words, with no box and no key. Once revealed there, a right choice's mark becomes a green box with a check and a
  * chosen wrong one's a red cross (✅ and ❌), the rows keep their colours, and the verdict's words under a choice
- * are left to a screen reader alone.
+ * are left to a screen reader alone. On an ExamStage with `strikeChoices`, each choice has a 消す button at its end
+ * until revealed (useChoiceStrikes): pressed (aria-pressed) while all its words are struck through.
  */
 export function ChoiceList({
   name,
@@ -48,6 +49,7 @@ export function ChoiceList({
 }) {
   const group = useId();
   const plain = useInExamStage();
+  const strikes = useChoiceStrikes();
   const full = multiple && !revealed && selected.length >= max;
   const toggle = (id: string) => {
     if (!multiple) return onChange([id]);
@@ -147,10 +149,10 @@ export function ChoiceList({
                 ))}
             </span>
           );
-          return (
+          const row = (
             <label
               key={c.id}
-              className={`flex items-start gap-3 rounded-sx-tile px-2 py-1.5 ${focusRingWithin} ${plainBox}`}
+              className={`flex items-start gap-3 rounded-sx-tile px-2 py-1.5 ${focusRingWithin} ${plainBox} ${strikes && !revealed ? "min-w-0 flex-1" : ""}`}
               // Dragging over a choice's words to mark them (ExamStage's tools) is not choosing it (Safari clicks the
               // label when the drag ends on it). A key or assistive technology (detail 0), or the input itself, still
               // chooses, and so does a click while words elsewhere stay selected.
@@ -190,6 +192,23 @@ export function ChoiceList({
                 )}
               </span>
             </label>
+          );
+          if (!strikes || revealed) return row;
+          const struck = strikes.struck.includes(c.id);
+          return (
+            <div key={c.id} className="flex items-start gap-1">
+              {row}
+              <button
+                type="button"
+                aria-pressed={struck}
+                aria-label={`${c.id} を消す`}
+                onClick={() => strikes.toggle(c.id)}
+                className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-sx-tile px-2 text-sx-meta text-sx-muted hover:bg-sx-subtle aria-pressed:bg-sx-fill aria-pressed:text-sx-strong ${focusRing}`}
+              >
+                <Icon name="strikethrough" size={14} />
+                消す
+              </button>
+            </div>
           );
         }
         return (

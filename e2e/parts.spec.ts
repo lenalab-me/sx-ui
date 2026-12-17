@@ -328,6 +328,79 @@ test.describe("部品の振る舞い", () => {
     await expect(strike).toHaveAttribute("aria-pressed", "false");
   });
 
+  test("試験会場の画面で strikeChoices の「消す」を押すと、選んだ選択肢を変えずにその選択肢の文の全体に取り消し線が付き、もう一度で外れる。onMarks は取り消し線のボタンと同じ", async ({
+    page,
+  }) => {
+    await page.goto("/gallery/?shell=stage");
+    // Off by default: no 消す.
+    await expect(page.getByRole("button", { name: /を消す$/ })).toHaveCount(0);
+
+    await page.goto("/gallery/?shell=stage&strikes");
+    const marked = () =>
+      page.evaluate(() => CSS.highlights.get("sx-strike")?.size ?? 0);
+    const changes = () =>
+      page.evaluate(() => (window as { sxMarks?: unknown[] }).sxMarks ?? []);
+    const strikeB = page.getByRole("button", { name: "B を消す" });
+    const chosen = page.getByRole("radio", { name: /アクセスポート/ });
+
+    await page.getByText("アクセスポート").click();
+    await expect(chosen).toBeChecked();
+    await expect(strikeB).toHaveAttribute("aria-pressed", "false");
+    await strikeB.click();
+    await expect(strikeB).toHaveAttribute("aria-pressed", "true");
+    expect(await marked()).toBe(1);
+    // The choice made stays, and the one struck is not chosen.
+    await expect(chosen).toBeChecked();
+    await expect(
+      page.getByRole("radio", { name: /トランクポート/ }),
+    ).not.toBeChecked();
+    // Pressed again, the line goes.
+    await strikeB.click();
+    await expect(strikeB).toHaveAttribute("aria-pressed", "false");
+    expect(await marked()).toBe(0);
+
+    const struck = {
+      kind: "strike",
+      area: "choice:B",
+      start: 0,
+      end: 7,
+      text: "トランクポート",
+    };
+    expect(await changes()).toEqual([
+      {
+        kind: "strike",
+        on: true,
+        pieces: [
+          { area: "choice:B", start: 0, end: 7, text: "トランクポート" },
+        ],
+        marks: [struck],
+      },
+      {
+        kind: "strike",
+        on: false,
+        pieces: [
+          { area: "choice:B", start: 0, end: 7, text: "トランクポート" },
+        ],
+        marks: [],
+      },
+    ]);
+
+    // A strike dragged over all the words presses 消す too, and 消す then takes it off.
+    const tools = page.getByRole("group", { name: "問題文の印" });
+    await page.evaluate(() => {
+      const el = document.querySelector('[data-sx-mark-area="choice:B"]')!;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const selection = window.getSelection()!;
+      selection.removeAllRanges();
+      selection.addRange(range);
+    });
+    await tools.getByRole("button", { name: "取り消し線" }).click();
+    await expect(strikeB).toHaveAttribute("aria-pressed", "true");
+    await strikeB.click();
+    expect(await marked()).toBe(0);
+  });
+
   test("試験会場の画面の印は、押すたびに onMarks へ、付けた・外した所（区域の名前と文字の位置）とそのあとの印の全部を渡す", async ({
     page,
   }) => {
